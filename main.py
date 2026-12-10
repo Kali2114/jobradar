@@ -2,9 +2,14 @@ import sys
 
 import requests
 
+from db import init_db
+
 
 API_URL = "https://www.arbeitnow.com/api/job-board-api"
 KEYWORD = "manager"
+
+
+init_db()
 
 
 try:
@@ -12,8 +17,7 @@ try:
     response.raise_for_status()
     jobs = response.json()["data"]
 except (requests.exceptions.RequestException, KeyError) as e:
-    print(e)
-    sys.exit("Could not fetch jobs: 'data'")
+    sys.exit(f"Could not fetch jobs: {e}")
 
 
 counter = 0

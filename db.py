@@ -1,6 +1,6 @@
 import sqlite3
 
-
+DB_NAME = 'jobs.db'
 CREATE_JOBS_TABLE = """
 CREATE TABLE IF NOT EXISTS jobs (
     id INTEGER PRIMARY KEY,
@@ -14,3 +14,10 @@ CREATE TABLE IF NOT EXISTS jobs (
     CONSTRAINT remote_chk CHECK (remote IN(0,1))
     )
 """
+
+
+
+def init_db():
+    with sqlite3.connect(DB_NAME) as connection:
+        connection.execute(CREATE_JOBS_TABLE)
+    connection.close()
