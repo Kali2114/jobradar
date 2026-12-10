@@ -1,13 +1,21 @@
+import sys
+
 import requests
 
 
 API_URL = "https://www.arbeitnow.com/api/job-board-api"
 KEYWORD = "manager"
 
-response = requests.get(API_URL, timeout=5)
+
+try:
+    response = requests.get(API_URL, timeout=5)
+    response.raise_for_status()
+    jobs = response.json()["data"]
+except (requests.exceptions.RequestException, KeyError) as e:
+    print(e)
+    sys.exit("Could not fetch jobs: 'data'")
 
 
-jobs = response.json()["data"]
 counter = 0
 lower_keyword = KEYWORD.lower()
 for job in jobs:
