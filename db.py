@@ -1,4 +1,6 @@
 import sqlite3
+import datetime
+from datetime import UTC
 
 DB_NAME = 'jobs.db'
 CREATE_JOBS_TABLE = """
@@ -16,8 +18,39 @@ CREATE TABLE IF NOT EXISTS jobs (
 """
 
 
+INSERT_JOBS = """
+INSERT INTO jobs (slug, title, company, location, remote, url, first_seen_at)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+"""
+
+
+SELECT_JOBS = """
+SELECT slug FROM jobs WHERE slug = ?
+"""
+
 
 def init_db():
     with sqlite3.connect(DB_NAME) as connection:
         connection.execute(CREATE_JOBS_TABLE)
+    connection.close()
+
+
+def save_jobs(jobs):
+    with sqlite3.connect(DB_NAME) as connection:
+        for job in jobs:
+            first_seen = datetime.datetime.now(UTC).isoformat()
+            values = (
+                job["slug"],
+                job["title"],
+                job["company_name"],
+                job["location"],
+                job["remote"],
+                job["url"],
+                first_seen,
+            )
+            cursor = connection.execute(SELECT_JOBS, (job["slug"],))
+            row = cursor.fetchone()
+            if row:
+                continue
+            connection.execute(INSERT_JOBS, values)
     connection.close()
