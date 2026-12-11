@@ -1,10 +1,16 @@
+import sqlite3
 import sys
 
 import requests
 
+from db import init_db, save_jobs
+
 
 API_URL = "https://www.arbeitnow.com/api/job-board-api"
 KEYWORD = "manager"
+
+
+init_db()
 
 
 try:
@@ -12,8 +18,12 @@ try:
     response.raise_for_status()
     jobs = response.json()["data"]
 except (requests.exceptions.RequestException, KeyError) as e:
-    print(e)
-    sys.exit("Could not fetch jobs: 'data'")
+    sys.exit(f"Could not fetch jobs: {e}")
+
+try:
+    save_jobs(jobs)
+except (sqlite3.Error, KeyError) as e:
+    sys.exit(f"Could not save jobs: {e}")
 
 
 counter = 0
