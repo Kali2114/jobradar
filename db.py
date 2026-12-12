@@ -43,8 +43,8 @@ def init_db():
 def save_jobs(jobs):
     counter = 0
     with sqlite3.connect(DB_NAME) as connection:
+        first_seen = datetime.datetime.now(UTC).isoformat()
         for job in jobs:
-            first_seen = datetime.datetime.now(UTC).isoformat()
             values = (
                 job["slug"],
                 job["title"],
