@@ -34,6 +34,20 @@ SELECT * FROM jobs
 """
 
 
+NEW_JOBS = """
+SELECT * FROM jobs WHERE first_seen_at = (SELECT MAX(first_seen_at) FROM jobs)
+"""
+
+
+def _query_jobs(sql):
+    with sqlite3.connect(DB_NAME) as connection:
+        connection.row_factory = sqlite3.Row
+        cursor = connection.execute(sql)
+        rows = cursor.fetchall()
+    connection.close()
+    return rows
+
+
 def init_db():
     with sqlite3.connect(DB_NAME) as connection:
         connection.execute(CREATE_JOBS_TABLE)
@@ -65,9 +79,9 @@ def save_jobs(jobs):
 
 
 def list_jobs():
-    with sqlite3.connect(DB_NAME) as connection:
-        connection.row_factory = sqlite3.Row
-        cursor = connection.execute(ALL_JOBS)
-        rows = cursor.fetchall()
-    connection.close()
-    return rows
+    return _query_jobs(ALL_JOBS)
+
+
+def list_new_jobs():
+    return _query_jobs(NEW_JOBS)
+
