@@ -29,6 +29,11 @@ SELECT slug FROM jobs WHERE slug = ?
 """
 
 
+ALL_JOBS = """
+SELECT * FROM jobs
+"""
+
+
 def init_db():
     with sqlite3.connect(DB_NAME) as connection:
         connection.execute(CREATE_JOBS_TABLE)
@@ -36,6 +41,7 @@ def init_db():
 
 
 def save_jobs(jobs):
+    counter = 0
     with sqlite3.connect(DB_NAME) as connection:
         for job in jobs:
             first_seen = datetime.datetime.now(UTC).isoformat()
@@ -52,5 +58,16 @@ def save_jobs(jobs):
             row = cursor.fetchone()
             if row:
                 continue
+            counter += 1
             connection.execute(INSERT_JOBS, values)
     connection.close()
+    return counter
+
+
+def list_jobs():
+    with sqlite3.connect(DB_NAME) as connection:
+        connection.row_factory = sqlite3.Row
+        cursor = connection.execute(ALL_JOBS)
+        rows = cursor.fetchall()
+    connection.close()
+    return rows
