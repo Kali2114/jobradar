@@ -29,6 +29,41 @@ SELECT slug FROM jobs WHERE slug = ?
 """
 
 
+ALL_JOBS = """
+SELECT * FROM jobs
+"""
+
+
+NEW_JOBS = """
+SELECT * FROM jobs WHERE first_seen_at = (SELECT MAX(first_seen_at) FROM jobs)
+"""
+
+
+JOBS_COUNT = """
+SELECT COUNT(*) AS quantity FROM jobs
+"""
+
+
+JOBS_REMOTE = """
+SELECT remote, COUNT(*) AS quantity FROM jobs GROUP BY remote
+"""
+
+
+JOBS_TOP_FIVE_COMPANIES = """
+SELECT company, COUNT(*) AS quantity FROM jobs GROUP BY company ORDER BY quantity
+DESC LIMIT 5
+"""
+
+
+def _query_jobs(sql):
+    with sqlite3.connect(DB_NAME) as connection:
+        connection.row_factory = sqlite3.Row
+        cursor = connection.execute(sql)
+        rows = cursor.fetchall()
+    connection.close()
+    return rows
+
+
 def init_db():
     with sqlite3.connect(DB_NAME) as connection:
         connection.execute(CREATE_JOBS_TABLE)
@@ -36,9 +71,10 @@ def init_db():
 
 
 def save_jobs(jobs):
+    counter = 0
     with sqlite3.connect(DB_NAME) as connection:
+        first_seen = datetime.datetime.now(UTC).isoformat()
         for job in jobs:
-            first_seen = datetime.datetime.now(UTC).isoformat()
             values = (
                 job["slug"],
                 job["title"],
@@ -52,5 +88,27 @@ def save_jobs(jobs):
             row = cursor.fetchone()
             if row:
                 continue
+            counter += 1
             connection.execute(INSERT_JOBS, values)
     connection.close()
+    return counter
+
+
+def list_jobs():
+    return _query_jobs(ALL_JOBS)
+
+
+def list_new_jobs():
+    return _query_jobs(NEW_JOBS)
+
+
+def count_jobs():
+    return _query_jobs(JOBS_COUNT)[0]["quantity"]
+
+
+def remote_jobs():
+    return _query_jobs(JOBS_REMOTE)
+
+
+def top_five_companies():
+    return _query_jobs(JOBS_TOP_FIVE_COMPANIES)
