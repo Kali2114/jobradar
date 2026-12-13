@@ -2,7 +2,7 @@ import sqlite3
 import datetime
 from datetime import UTC
 
-DB_NAME = 'jobs.db'
+DB_NAME = "jobs.db"
 CREATE_JOBS_TABLE = """
 CREATE TABLE IF NOT EXISTS jobs (
     id INTEGER PRIMARY KEY,
