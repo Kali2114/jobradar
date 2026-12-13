@@ -30,7 +30,7 @@ SELECT slug FROM jobs WHERE slug = ?
 
 
 ALL_JOBS = """
-SELECT * FROM jobs ORDER BY first_seen_at DESC, id DESC
+SELECT * FROM jobs ORDER BY id DESC
 """
 
 
