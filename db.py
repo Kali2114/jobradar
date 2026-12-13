@@ -30,12 +30,12 @@ SELECT slug FROM jobs WHERE slug = ?
 
 
 ALL_JOBS = """
-SELECT * FROM jobs
+SELECT * FROM jobs ORDER BY first_seen_at DESC, id DESC
 """
 
 
 NEW_JOBS = """
-SELECT * FROM jobs WHERE first_seen_at = (SELECT MAX(first_seen_at) FROM jobs)
+SELECT * FROM jobs WHERE first_seen_at = (SELECT MAX(first_seen_at) FROM jobs) ORDER BY id DESC
 """
 
 
