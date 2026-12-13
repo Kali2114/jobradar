@@ -39,6 +39,22 @@ SELECT * FROM jobs WHERE first_seen_at = (SELECT MAX(first_seen_at) FROM jobs)
 """
 
 
+JOBS_COUNT = """
+SELECT COUNT(*) AS quantity FROM jobs
+"""
+
+
+JOBS_REMOTE = """
+SELECT remote, COUNT(*) AS quantity FROM jobs GROUP BY remote
+"""
+
+
+JOBS_TOP_FIVE_COMPANIES = """
+SELECT company, COUNT(*) AS quantity FROM jobs GROUP BY company ORDER BY quantity
+DESC LIMIT 5
+"""
+
+
 def _query_jobs(sql):
     with sqlite3.connect(DB_NAME) as connection:
         connection.row_factory = sqlite3.Row
@@ -85,3 +101,14 @@ def list_jobs():
 def list_new_jobs():
     return _query_jobs(NEW_JOBS)
 
+
+def count_jobs():
+    return _query_jobs(JOBS_COUNT)[0]["quantity"]
+
+
+def remote_jobs():
+    return _query_jobs(JOBS_REMOTE)
+
+
+def top_five_companies():
+    return _query_jobs(JOBS_TOP_FIVE_COMPANIES)

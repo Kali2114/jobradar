@@ -4,8 +4,20 @@ import sys
 
 import requests
 
-from db import init_db, save_jobs, list_jobs, list_new_jobs
+from db import (
+    init_db,
+    save_jobs,
+    list_jobs,
+    list_new_jobs,
+    count_jobs,
+    remote_jobs,
+    top_five_companies,
+)
 from api import fetch_jobs
+
+
+def _check_remote(job):
+    return "Remote" if job["remote"] else "On site"
 
 
 def show_jobs(jobs, keyword=None):
@@ -13,7 +25,7 @@ def show_jobs(jobs, keyword=None):
     if keyword is not None:
         lower_keyword = keyword.lower()
     for job in jobs:
-        remote = "Remote" if job["remote"] else "On site"
+        remote = _check_remote(job)
         if keyword is None or lower_keyword in job["title"].lower():
             print(f"{job["title"]} | {job["company"]} | {job["location"]} | {remote}")
             counter += 1
@@ -41,16 +53,27 @@ def list_command(args):
     print(f"Found {count} jobs")
 
 
+def stats_command(args):
+    print(f"There are {count_jobs()} jobs")
+    for row in top_five_companies():
+        print(f"Company {row['company']} | Quantity {row['quantity']}")
+    for row in remote_jobs():
+        remote = _check_remote(row)
+        print(f"{remote} | Quantity {row['quantity']}")
+
+
 def main():
     parser = ArgumentParser(prog="Job Radar")
 
     subparsers = parser.add_subparsers(help="Job Radar", dest="command", required=True)
     fetch_parser = subparsers.add_parser("fetch", help="Fetch jobs")
-    jobs_list = subparsers.add_parser("list", help="List jobs")
-    jobs_list.add_argument("--keyword", help="Job keyword")
-    jobs_list.add_argument("--new", help="Only new jobs", action="store_true")
-    jobs_list.set_defaults(func=list_command)
+    list_parser = subparsers.add_parser("list", help="List jobs")
+    stats_parser = subparsers.add_parser("stats", help="Show stats")
+    list_parser.add_argument("--keyword", help="Job keyword")
+    list_parser.add_argument("--new", help="Only new jobs", action="store_true")
+    list_parser.set_defaults(func=list_command)
     fetch_parser.set_defaults(func=fetch_command)
+    stats_parser.set_defaults(func=stats_command)
     args = parser.parse_args()
     init_db()
     args.func(args)
