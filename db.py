@@ -50,8 +50,8 @@ SELECT remote, COUNT(*) AS quantity FROM jobs GROUP BY remote
 
 
 JOBS_TOP_FIVE_COMPANIES = """
-SELECT company, COUNT(*) AS quantity FROM jobs GROUP BY company ORDER BY quantity
-DESC LIMIT 5
+SELECT company, COUNT(*) AS quantity FROM jobs GROUP BY company ORDER BY quantity DESC, 
+company COLLATE NOCASE LIMIT 5
 """
 
 
