@@ -65,3 +65,30 @@ def test_list_jobs_returns_all_jobs(ready_db, make_job):
 
     assert [job["slug"] for job in jobs_list] == ["test-job-3", "test-job-2", "test-job-1"]
     assert len(jobs_list) == 3
+
+
+def test_list_jobs_sorts_newest_first(ready_db, make_job):
+    jobs = [make_job("test-job-1"), make_job("test-job-2")]
+    db.save_jobs(jobs)
+    second_jobs = [make_job("test-job-3"), make_job("test-job-4")]
+    db.save_jobs(second_jobs)
+    jobs_list = db.list_jobs()
+
+    assert len(jobs_list) == 4
+    assert [job["slug"] for job in jobs_list] == ["test-job-4", "test-job-3", "test-job-2", "test-job-1"]
+
+def test_list_new_jobs_returns_only_new_jobs(ready_db, make_job):
+    jobs = [make_job("test-job-1"), make_job("test-job-2")]
+    db.save_jobs(jobs)
+    second_jobs = [make_job("test-job-3"), make_job("test-job-2")]
+    db.save_jobs(second_jobs)
+    jobs_list = db.list_new_jobs()
+
+    assert len(jobs_list) == 1
+    assert [job["slug"] for job in jobs_list] == ["test-job-3"]
+
+
+def test_list_new_jobs_returns_empty_list_when_db_is_empty(ready_db):
+    jobs_list = db.list_new_jobs()
+
+    assert jobs_list == []
