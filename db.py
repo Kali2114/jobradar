@@ -2,7 +2,7 @@ import sqlite3
 import datetime
 from datetime import UTC
 
-DB_NAME = 'jobs.db'
+DB_NAME = "jobs.db"
 CREATE_JOBS_TABLE = """
 CREATE TABLE IF NOT EXISTS jobs (
     id INTEGER PRIMARY KEY,
@@ -30,12 +30,12 @@ SELECT slug FROM jobs WHERE slug = ?
 
 
 ALL_JOBS = """
-SELECT * FROM jobs
+SELECT * FROM jobs ORDER BY id DESC
 """
 
 
 NEW_JOBS = """
-SELECT * FROM jobs WHERE first_seen_at = (SELECT MAX(first_seen_at) FROM jobs)
+SELECT * FROM jobs WHERE first_seen_at = (SELECT MAX(first_seen_at) FROM jobs) ORDER BY id DESC
 """
 
 
@@ -50,8 +50,8 @@ SELECT remote, COUNT(*) AS quantity FROM jobs GROUP BY remote
 
 
 JOBS_TOP_FIVE_COMPANIES = """
-SELECT company, COUNT(*) AS quantity FROM jobs GROUP BY company ORDER BY quantity
-DESC LIMIT 5
+SELECT company, COUNT(*) AS quantity FROM jobs GROUP BY company ORDER BY quantity DESC, 
+company COLLATE NOCASE LIMIT 5
 """
 
 

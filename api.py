@@ -9,3 +9,4 @@ def fetch_jobs():
     response.raise_for_status()
     jobs = response.json()["data"]
     return jobs
+

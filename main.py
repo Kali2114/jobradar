@@ -27,7 +27,7 @@ def show_jobs(jobs, keyword=None):
     for job in jobs:
         remote = _check_remote(job)
         if keyword is None or lower_keyword in job["title"].lower():
-            print(f"{job["title"]} | {job["company"]} | {job["location"]} | {remote}")
+            print(f"{job['title']} | {job['company']} | {job['location']} | {remote}")
             counter += 1
     return counter
 
