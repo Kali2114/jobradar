@@ -1,3 +1,4 @@
+import argparse
 import sqlite3
 
 import pytest
@@ -5,7 +6,7 @@ from unittest.mock import Mock
 
 import requests
 
-from main import _check_remote, show_jobs, fetch_command
+from main import _check_remote, show_jobs, fetch_command, list_command
 
 
 @pytest.mark.parametrize(
@@ -142,3 +143,28 @@ def test_fetch_command_exits_when_save_fails(error, monkeypatch):
     monkeypatch.setattr("main.save_jobs", save_jobs)
     with pytest.raises(SystemExit):
         fetch_command(None)
+
+
+@pytest.mark.parametrize(
+    "new, expected",
+
+    [(True, ["new"]), (False, ["old"])],
+)
+def test_list_command_prints_jobs(new, expected, monkeypatch, capsys):
+    mock_list_new_jobs = Mock()
+    mock_list_jobs = Mock()
+    mock_show_jobs = Mock()
+    mock_list_jobs.return_value = ["old"]
+    mock_show_jobs.return_value = 1
+    mock_list_new_jobs.return_value = ["new"]
+    monkeypatch.setattr("main.list_new_jobs", mock_list_new_jobs)
+    monkeypatch.setattr("main.show_jobs", mock_show_jobs)
+    monkeypatch.setattr("main.list_jobs", mock_list_jobs)
+    args = argparse.Namespace(new=new, keyword="python")
+
+    list_command(args)
+    captured = capsys.readouterr()
+
+    mock_show_jobs.assert_called_once_with(expected, "python")
+    assert captured.out == "Found 1 jobs\n"
+
