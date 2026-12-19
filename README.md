@@ -52,6 +52,29 @@ Remote | Quantity 17
 
 The database is created automatically as `jobs.db` in the project folder.
 
+## Development
+
+Install the development tools (pytest, black, ruff, pre-commit) and enable the git hook:
+
+```bash
+pip install -r requirements-dev.txt
+pre-commit install
+```
+
+Run the tests:
+
+```bash
+pytest
+```
+
+The test suite (37 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
+
+On every commit, pre-commit runs **black** (formatting) and **ruff** (linting, import sorting). To check the whole project by hand:
+
+```bash
+pre-commit run --all-files
+```
+
 ## Project structure
 
 | File | Responsibility |
@@ -59,15 +82,20 @@ The database is created automatically as `jobs.db` in the project folder.
 | `api.py` | fetching offers from the Arbeitnow API |
 | `db.py` | SQLite schema, saving and querying offers |
 | `main.py` | CLI (argparse), output and error handling |
+| `tests/` | pytest tests for all three modules, shared fixtures in `conftest.py` |
 
 ## Built with
 
 - [requests](https://requests.readthedocs.io/): HTTP requests
 - `sqlite3`: built-in database
 - `argparse`: built-in command-line parsing
+- [pytest](https://docs.pytest.org/): tests, with `unittest.mock` for mocking
+- [black](https://black.readthedocs.io/) and [ruff](https://docs.astral.sh/ruff/): formatting and linting, run by [pre-commit](https://pre-commit.com/)
 
 ## Roadmap
 
-- tests (pytest)
+- tests for argument parsing in `main()`
 - `stats --limit N`
 - fetching more pages from the API
+- more job boards, normalized to one common format
+- REST API with FastAPI
