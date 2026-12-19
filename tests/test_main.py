@@ -1,6 +1,11 @@
-import pytest
+import sqlite3
 
-from main import _check_remote, show_jobs
+import pytest
+from unittest.mock import Mock
+
+import requests
+
+from main import _check_remote, show_jobs, fetch_command
 
 
 @pytest.mark.parametrize(
@@ -95,3 +100,45 @@ def test_show_jobs_filters_by_keyword(keyword, expected):
     results = show_jobs(jobs, keyword)
 
     assert results == expected
+
+
+def test_fetch_command_prints_saved_jobs_count(monkeypatch, capsys):
+    fetch_jobs = Mock()
+    jobs_list = ["job1", "job2", "job3"]
+    fetch_jobs.return_value = jobs_list
+    save_jobs = Mock()
+    save_jobs.return_value = 3
+    monkeypatch.setattr("main.fetch_jobs", fetch_jobs)
+    monkeypatch.setattr("main.save_jobs", save_jobs)
+
+    fetch_command(None)
+    captured = capsys.readouterr()
+
+    save_jobs.assert_called_once_with(jobs_list)
+    assert captured.out == "Saved 3 new jobs\n"
+
+
+@pytest.mark.parametrize(
+    "error",
+    [requests.exceptions.RequestException, KeyError],
+)
+def test_fetch_command_exits_when_fetch_fails(error, monkeypatch):
+    fetch_jobs = Mock()
+    fetch_jobs.side_effect = error
+    monkeypatch.setattr("main.fetch_jobs", fetch_jobs)
+    with pytest.raises(SystemExit):
+        fetch_command(None)
+
+@pytest.mark.parametrize(
+    "error",
+    [sqlite3.Error, KeyError],
+)
+def test_fetch_command_exits_when_save_fails(error, monkeypatch):
+    fetch_jobs = Mock()
+    fetch_jobs.return_value = ["job1", "job2", "job3"]
+    save_jobs = Mock()
+    save_jobs.side_effect = error
+    monkeypatch.setattr("main.fetch_jobs", fetch_jobs)
+    monkeypatch.setattr("main.save_jobs", save_jobs)
+    with pytest.raises(SystemExit):
+        fetch_command(None)
