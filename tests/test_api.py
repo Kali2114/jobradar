@@ -10,8 +10,10 @@ class FakeResponse:
     def __init__(self, data, status_code):
         self.data = data
         self.status_code = status_code
+
     def json(self):
         return self.data
+
     def raise_for_status(self):
         if self.status_code >= 400:
             raise requests.exceptions.HTTPError(self.status_code)
@@ -22,6 +24,7 @@ def test_fetch_jobs_returns_data_list(monkeypatch):
 
     def fake_get(url, timeout):
         return FakeResponse(data={"data": jobs}, status_code=200)
+
     monkeypatch.setattr("requests.get", fake_get)
     result = fetch_jobs()
 
@@ -33,6 +36,7 @@ def test_fetch_jobs_raises_error_when_status_code_400_or_more(monkeypatch, statu
 
     def fake_get(url, timeout):
         return FakeResponse(data={"data": []}, status_code=status_code)
+
     monkeypatch.setattr("requests.get", fake_get)
     with pytest.raises(requests.exceptions.HTTPError):
         fetch_jobs()

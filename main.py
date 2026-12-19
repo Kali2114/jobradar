@@ -1,19 +1,19 @@
 import sqlite3
-from argparse import ArgumentParser
 import sys
+from argparse import ArgumentParser
 
 import requests
 
+from api import fetch_jobs
 from db import (
+    count_jobs,
     init_db,
-    save_jobs,
     list_jobs,
     list_new_jobs,
-    count_jobs,
     remote_jobs,
+    save_jobs,
     top_five_companies,
 )
-from api import fetch_jobs
 
 
 def _check_remote(job):

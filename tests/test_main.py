@@ -1,12 +1,11 @@
 import argparse
 import sqlite3
-
-import pytest
 from unittest.mock import Mock
 
+import pytest
 import requests
 
-from main import _check_remote, show_jobs, fetch_command, list_command, stats_command
+from main import _check_remote, fetch_command, list_command, show_jobs, stats_command
 
 
 @pytest.mark.parametrize(
@@ -130,6 +129,7 @@ def test_fetch_command_exits_when_fetch_fails(error, monkeypatch):
     with pytest.raises(SystemExit):
         fetch_command(None)
 
+
 @pytest.mark.parametrize(
     "error",
     [sqlite3.Error, KeyError],
@@ -147,7 +147,6 @@ def test_fetch_command_exits_when_save_fails(error, monkeypatch):
 
 @pytest.mark.parametrize(
     "new, expected",
-
     [(True, ["new"]), (False, ["old"])],
 )
 def test_list_command_prints_jobs(new, expected, monkeypatch, capsys):
@@ -169,7 +168,7 @@ def test_list_command_prints_jobs(new, expected, monkeypatch, capsys):
     assert captured.out == "Found 1 jobs\n"
 
 
-def test_stats_command_prints_stats(monkeypatch,capsys):
+def test_stats_command_prints_stats(monkeypatch, capsys):
     mock_top_five_companies = Mock()
     mock_remote_jobs = Mock()
     mock_count_jobs = Mock()
@@ -195,4 +194,3 @@ def test_stats_command_prints_stats(monkeypatch,capsys):
         "On site | Quantity 2\n"
         "Remote | Quantity 4\n"
     )
-

@@ -155,7 +155,11 @@ def test_top_five_companies_sorted_by_count_desc(ready_db, make_job):
     db.save_jobs(jobs)
     jobs_top = db.top_five_companies()
 
-    assert [(row["company"], row["quantity"]) for row in jobs_top] == [("Kamileg", 3), ("Angjel", 2), ("Sukzur", 1)]
+    assert [(row["company"], row["quantity"]) for row in jobs_top] == [
+        ("Kamileg", 3),
+        ("Angjel", 2),
+        ("Sukzur", 1),
+    ]
 
 
 def test_top_five_companies_returns_only_five_records(ready_db, make_job):
@@ -182,4 +186,10 @@ def test_top_five_companies_returns_only_five_records(ready_db, make_job):
     jobs_top = db.top_five_companies()
 
     assert len(jobs_top) == 5
-    assert {(row["company"], row["quantity"]) for row in jobs_top} == {("Kamileg", 3), ("Angjel", 3), ("Sukzur", 3), ("Puczi", 3), ("Saka", 3)}
+    assert {(row["company"], row["quantity"]) for row in jobs_top} == {
+        ("Kamileg", 3),
+        ("Angjel", 3),
+        ("Sukzur", 3),
+        ("Puczi", 3),
+        ("Saka", 3),
+    }

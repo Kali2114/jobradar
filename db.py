@@ -1,5 +1,5 @@
-import sqlite3
 import datetime
+import sqlite3
 from datetime import UTC
 
 DB_NAME = "jobs.db"
