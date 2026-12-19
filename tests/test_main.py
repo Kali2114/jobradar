@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import requests
 
-from main import _check_remote, show_jobs, fetch_command, list_command
+from main import _check_remote, show_jobs, fetch_command, list_command, stats_command
 
 
 @pytest.mark.parametrize(
@@ -167,4 +167,32 @@ def test_list_command_prints_jobs(new, expected, monkeypatch, capsys):
 
     mock_show_jobs.assert_called_once_with(expected, "python")
     assert captured.out == "Found 1 jobs\n"
+
+
+def test_stats_command_prints_stats(monkeypatch,capsys):
+    mock_top_five_companies = Mock()
+    mock_remote_jobs = Mock()
+    mock_count_jobs = Mock()
+    mock_top_five_companies.return_value = [
+        {"company": "Kamileg", "quantity": 3},
+        {"company": "Angjel", "quantity": 2},
+    ]
+    mock_remote_jobs.return_value = [
+        {"remote": 0, "quantity": 2},
+        {"remote": 1, "quantity": 4},
+    ]
+    mock_count_jobs.return_value = 6
+    monkeypatch.setattr("main.top_five_companies", mock_top_five_companies)
+    monkeypatch.setattr("main.remote_jobs", mock_remote_jobs)
+    monkeypatch.setattr("main.count_jobs", mock_count_jobs)
+    stats_command(None)
+    captured = capsys.readouterr()
+
+    assert captured.out == (
+        "There are 6 jobs\n"
+        "Company Kamileg | Quantity 3\n"
+        "Company Angjel | Quantity 2\n"
+        "On site | Quantity 2\n"
+        "Remote | Quantity 4\n"
+    )
 
