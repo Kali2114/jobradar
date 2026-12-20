@@ -1,13 +1,22 @@
 import requests
 
 ARBEITNOW_URL = "https://www.arbeitnow.com/api/job-board-api"
+REMOTIVE_URL = "https://remotive.com/api/remote-jobs"
+
+
+def _fetch_jobs(url, key):
+    response = requests.get(url, timeout=5)
+    response.raise_for_status()
+    jobs = response.json()[key]
+    return jobs
 
 
 def fetch_arbeitnow_jobs():
-    response = requests.get(ARBEITNOW_URL, timeout=5)
-    response.raise_for_status()
-    jobs = response.json()["data"]
-    return jobs
+    return _fetch_jobs(ARBEITNOW_URL, "data")
+
+
+def fetch_remotive_jobs():
+    return _fetch_jobs(REMOTIVE_URL, "jobs")
 
 
 def normalize_arbeitnow_job(raw_job):

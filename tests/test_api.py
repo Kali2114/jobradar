@@ -6,6 +6,7 @@ import requests
 from api import (
     fetch_all_jobs,
     fetch_arbeitnow_jobs,
+    fetch_remotive_jobs,
     normalize_arbeitnow_job,
     normalize_remotive_job,
 )
@@ -24,7 +25,7 @@ class FakeResponse:
             raise requests.exceptions.HTTPError(self.status_code)
 
 
-def test_fetch_jobs_returns_data_list(monkeypatch):
+def test_fetch_arbeitnow_jobs_returns_data_list(monkeypatch):
     jobs = [{"slug": "job-1"}, {"slug": "job-2"}]
 
     def fake_get(url, timeout):
@@ -37,7 +38,9 @@ def test_fetch_jobs_returns_data_list(monkeypatch):
 
 
 @pytest.mark.parametrize("status_code", (400, 429, 504))
-def test_fetch_jobs_raises_error_when_status_code_400_or_more(monkeypatch, status_code):
+def test_fetch_arbeitnow_jobs_raises_error_when_status_code_400_or_more(
+    monkeypatch, status_code
+):
 
     def fake_get(url, timeout):
         return FakeResponse(data={"data": []}, status_code=status_code)
@@ -47,7 +50,7 @@ def test_fetch_jobs_raises_error_when_status_code_400_or_more(monkeypatch, statu
         fetch_arbeitnow_jobs()
 
 
-def test_fetch_job_raises_key_error_when_no_data(monkeypatch):
+def test_fetch_arbeitnow_jobs_raises_key_error_when_no_data(monkeypatch):
 
     response = Mock()
     response.json.return_value = {"links": [], "meta": []}
@@ -88,3 +91,15 @@ def test_normalize_remotive_job_returns_common_format(
     normalized_job = normalize_remotive_job(raw_remotive_job)
 
     assert normalized_job == normalized_remotive_job
+
+
+def test_fetch_remotive_jobs_returns_jobs_list(monkeypatch):
+    jobs = [{"id": 1}, {"id": 2}]
+
+    def fake_get(url, timeout):
+        return FakeResponse(data={"jobs": jobs}, status_code=200)
+
+    monkeypatch.setattr("requests.get", fake_get)
+    result = fetch_remotive_jobs()
+
+    assert result == jobs
