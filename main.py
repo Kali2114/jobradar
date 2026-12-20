@@ -8,10 +8,10 @@ from api import fetch_all_jobs
 from db import (
     count_jobs,
     init_db,
+    jobs_per_remote,
     jobs_per_source,
     list_jobs,
     list_new_jobs,
-    remote_jobs,
     save_jobs,
     top_five_companies,
 )
@@ -58,7 +58,7 @@ def stats_command(args):
     print(f"There are {count_jobs()} jobs")
     for row in top_five_companies():
         print(f"Company {row['company']} | Quantity {row['quantity']}")
-    for row in remote_jobs():
+    for row in jobs_per_remote():
         remote = _check_remote(row)
         print(f"{remote} | Quantity {row['quantity']}")
     for row in jobs_per_source():

@@ -118,22 +118,22 @@ def test_count_jobs_returns_jobs_count(ready_db, make_job):
     assert jobs_count == 2
 
 
-def test_remote_jobs_returns_empty_list_when_db_is_empty(ready_db):
-    jobs_remote = db.remote_jobs()
+def test_jobs_per_remote_returns_empty_list_when_db_is_empty(ready_db):
+    results = db.jobs_per_remote()
 
-    assert jobs_remote == []
+    assert results == []
 
 
-def test_remote_jobs_count_remote_and_on_site(ready_db, make_job):
+def test_jobs_per_remote_count_remote_and_on_site(ready_db, make_job):
     jobs = [
         make_job("test-job-1"),
         make_job("test-job-2", remote=True),
         make_job("test-job-3", remote=True),
     ]
     db.save_jobs(jobs)
-    jobs_remote = db.remote_jobs()
+    results = db.jobs_per_remote()
 
-    results = {row["remote"]: row["quantity"] for row in jobs_remote}
+    results = {row["remote"]: row["quantity"] for row in results}
     assert results == {0: 1, 1: 2}
 
 

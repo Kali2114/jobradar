@@ -46,7 +46,7 @@ SELECT COUNT(*) AS quantity FROM jobs
 """
 
 
-JOBS_REMOTE = """
+JOBS_PER_REMOTE = """
 SELECT remote, COUNT(*) AS quantity FROM jobs GROUP BY remote
 """
 
@@ -116,8 +116,8 @@ def count_jobs():
     return _query_jobs(JOBS_COUNT)[0]["quantity"]
 
 
-def remote_jobs():
-    return _query_jobs(JOBS_REMOTE)
+def jobs_per_remote():
+    return _query_jobs(JOBS_PER_REMOTE)
 
 
 def top_five_companies():
