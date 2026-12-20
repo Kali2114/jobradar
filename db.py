@@ -6,26 +6,28 @@ DB_NAME = "jobs.db"
 CREATE_JOBS_TABLE = """
 CREATE TABLE IF NOT EXISTS jobs (
     id INTEGER PRIMARY KEY,
-    slug TEXT NOT NULL UNIQUE,
+    external_id TEXT NOT NULL,
     title TEXT NOT NULL,
     company TEXT NOT NULL,
     location TEXT NOT NULL,
     remote INTEGER NOT NULL,
     url TEXT NOT NULL,
     first_seen_at TEXT NOT NULL,
-    CONSTRAINT remote_chk CHECK (remote IN(0,1))
+    source TEXT NOT NULL,
+    CONSTRAINT remote_chk CHECK (remote IN(0,1)),
+    CONSTRAINT source_external_id_unique UNIQUE (external_id, source)
     )
 """
 
 
 INSERT_JOBS = """
-INSERT INTO jobs (slug, title, company, location, remote, url, first_seen_at)
-VALUES (?, ?, ?, ?, ?, ?, ?)
+INSERT INTO jobs (external_id, title, company, location, remote, url, first_seen_at, source)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 """
 
 
 SELECT_JOBS = """
-SELECT slug FROM jobs WHERE slug = ?
+SELECT external_id FROM jobs WHERE external_id = ? AND source = ?
 """
 
 
@@ -76,15 +78,18 @@ def save_jobs(jobs):
         first_seen = datetime.datetime.now(UTC).isoformat()
         for job in jobs:
             values = (
-                job["slug"],
+                job["external_id"],
                 job["title"],
-                job["company_name"],
+                job["company"],
                 job["location"],
                 job["remote"],
                 job["url"],
                 first_seen,
+                job["source"],
             )
-            cursor = connection.execute(SELECT_JOBS, (job["slug"],))
+            cursor = connection.execute(
+                SELECT_JOBS, (job["external_id"], job["source"])
+            )
             row = cursor.fetchone()
             if row:
                 continue

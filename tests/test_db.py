@@ -63,7 +63,7 @@ def test_list_jobs_returns_all_jobs(ready_db, make_job):
     db.save_jobs(jobs)
     jobs_list = db.list_jobs()
 
-    assert [job["slug"] for job in jobs_list] == [
+    assert [job["external_id"] for job in jobs_list] == [
         "test-job-3",
         "test-job-2",
         "test-job-1",
@@ -79,7 +79,7 @@ def test_list_jobs_sorts_newest_first(ready_db, make_job):
     jobs_list = db.list_jobs()
 
     assert len(jobs_list) == 4
-    assert [job["slug"] for job in jobs_list] == [
+    assert [job["external_id"] for job in jobs_list] == [
         "test-job-4",
         "test-job-3",
         "test-job-2",
@@ -95,7 +95,7 @@ def test_list_new_jobs_returns_only_new_jobs(ready_db, make_job):
     jobs_list = db.list_new_jobs()
 
     assert len(jobs_list) == 1
-    assert [job["slug"] for job in jobs_list] == ["test-job-3"]
+    assert [job["external_id"] for job in jobs_list] == ["test-job-3"]
 
 
 def test_list_new_jobs_returns_empty_list_when_db_is_empty(ready_db):
@@ -145,12 +145,12 @@ def test_top_five_companies_returns_empty_list_when_db_is_empty(ready_db):
 
 def test_top_five_companies_sorted_by_count_desc(ready_db, make_job):
     jobs = [
-        make_job("test-job-1", company_name="Kamileg"),
-        make_job("test-job-2", company_name="Kamileg"),
-        make_job("test-job-3", company_name="Kamileg"),
-        make_job("test-job-4", company_name="Angjel"),
-        make_job("test-job-5", company_name="Angjel"),
-        make_job("test-job-6", company_name="Sukzur"),
+        make_job("test-job-1", company="Kamileg"),
+        make_job("test-job-2", company="Kamileg"),
+        make_job("test-job-3", company="Kamileg"),
+        make_job("test-job-4", company="Angjel"),
+        make_job("test-job-5", company="Angjel"),
+        make_job("test-job-6", company="Sukzur"),
     ]
     db.save_jobs(jobs)
     jobs_top = db.top_five_companies()
@@ -164,23 +164,23 @@ def test_top_five_companies_sorted_by_count_desc(ready_db, make_job):
 
 def test_top_five_companies_returns_only_five_records(ready_db, make_job):
     jobs = [
-        make_job("test-job-1", company_name="Kamileg"),
-        make_job("test-job-2", company_name="Kamileg"),
-        make_job("test-job-3", company_name="Kamileg"),
-        make_job("test-job-4", company_name="Angjel"),
-        make_job("test-job-5", company_name="Angjel"),
-        make_job("test-job-6", company_name="Angjel"),
-        make_job("test-job-7", company_name="Sukzur"),
-        make_job("test-job-8", company_name="Sukzur"),
-        make_job("test-job-9", company_name="Sukzur"),
-        make_job("test-job-10", company_name="Puczi"),
-        make_job("test-job-11", company_name="Puczi"),
-        make_job("test-job-12", company_name="Puczi"),
-        make_job("test-job-13", company_name="Saka"),
-        make_job("test-job-14", company_name="Saka"),
-        make_job("test-job-15", company_name="Saka"),
-        make_job("test-job-16", company_name="Ruru"),
-        make_job("test-job-17", company_name="Ruru"),
+        make_job("test-job-1", company="Kamileg"),
+        make_job("test-job-2", company="Kamileg"),
+        make_job("test-job-3", company="Kamileg"),
+        make_job("test-job-4", company="Angjel"),
+        make_job("test-job-5", company="Angjel"),
+        make_job("test-job-6", company="Angjel"),
+        make_job("test-job-7", company="Sukzur"),
+        make_job("test-job-8", company="Sukzur"),
+        make_job("test-job-9", company="Sukzur"),
+        make_job("test-job-10", company="Puczi"),
+        make_job("test-job-11", company="Puczi"),
+        make_job("test-job-12", company="Puczi"),
+        make_job("test-job-13", company="Saka"),
+        make_job("test-job-14", company="Saka"),
+        make_job("test-job-15", company="Saka"),
+        make_job("test-job-16", company="Ruru"),
+        make_job("test-job-17", company="Ruru"),
     ]
     db.save_jobs(jobs)
     jobs_top = db.top_five_companies()
