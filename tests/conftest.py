@@ -19,15 +19,70 @@ def ready_db(db_path):
 
 @pytest.fixture
 def make_job():
-    def _build_job(slug, company_name="test_name", remote=False):
+    def _build_job(
+        external_id, company="test_name", remote=False, source="test_source"
+    ):
         job = {
-            "slug": slug,
+            "external_id": external_id,
             "title": "test_title",
-            "company_name": company_name,
+            "company": company,
             "location": "test_location",
             "remote": remote,
             "url": "test_url",
+            "source": source,
         }
         return job
 
     return _build_job
+
+
+@pytest.fixture
+def raw_arbeitnow_job():
+    return {
+        "slug": "job-1",
+        "company_name": "Company",
+        "title": "Job 1",
+        "remote": True,
+        "url": "https://example.com",
+        "location": "siedlce",
+        "tags": ["elevator", "picasso"],
+    }
+
+
+@pytest.fixture
+def normalized_arbeitnow_job():
+    return {
+        "external_id": "job-1",
+        "company": "Company",
+        "title": "Job 1",
+        "remote": True,
+        "url": "https://example.com",
+        "location": "siedlce",
+        "source": "arbeitnow",
+    }
+
+
+@pytest.fixture
+def raw_remotive_job():
+    return {
+        "id": 500,
+        "url": "https://example.com",
+        "company_name": "Company",
+        "title": "Job 1",
+        "candidate_required_location": "siedlce",
+        "tags": ["elevator", "picasso"],
+        "salary": "75k - 95k",
+    }
+
+
+@pytest.fixture
+def normalized_remotive_job():
+    return {
+        "external_id": "500",
+        "company": "Company",
+        "title": "Job 1",
+        "remote": True,
+        "url": "https://example.com",
+        "location": "siedlce",
+        "source": "remotive",
+    }

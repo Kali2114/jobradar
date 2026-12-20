@@ -3,7 +3,13 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from api import fetch_jobs
+from api import (
+    fetch_all_jobs,
+    fetch_arbeitnow_jobs,
+    fetch_remotive_jobs,
+    normalize_arbeitnow_job,
+    normalize_remotive_job,
+)
 
 
 class FakeResponse:
@@ -19,30 +25,31 @@ class FakeResponse:
             raise requests.exceptions.HTTPError(self.status_code)
 
 
-def test_fetch_jobs_returns_data_list(monkeypatch):
-    jobs = [{"slug": "job-1"}, {"slug": "job-2"}]
-
-    def fake_get(url, timeout):
-        return FakeResponse(data={"data": jobs}, status_code=200)
-
-    monkeypatch.setattr("requests.get", fake_get)
-    result = fetch_jobs()
-
-    assert result == jobs
-
-
+@pytest.mark.parametrize(
+    "fetch_func, key",
+    [
+        (fetch_arbeitnow_jobs, "data"),
+        (fetch_remotive_jobs, "jobs"),
+    ],
+)
 @pytest.mark.parametrize("status_code", (400, 429, 504))
-def test_fetch_jobs_raises_error_when_status_code_400_or_more(monkeypatch, status_code):
+def test_fetch_jobs_raises_error_when_status_code_400_or_more(
+    monkeypatch, status_code, fetch_func, key
+):
 
     def fake_get(url, timeout):
-        return FakeResponse(data={"data": []}, status_code=status_code)
+        return FakeResponse(data={key: []}, status_code=status_code)
 
     monkeypatch.setattr("requests.get", fake_get)
     with pytest.raises(requests.exceptions.HTTPError):
-        fetch_jobs()
+        fetch_func()
 
 
-def test_fetch_job_raises_key_error_when_no_data(monkeypatch):
+@pytest.mark.parametrize(
+    "fetch_func",
+    [fetch_arbeitnow_jobs, fetch_remotive_jobs],
+)
+def test_fetch_jobs_raises_key_error_when_no_jobs_key(monkeypatch, fetch_func):
 
     response = Mock()
     response.json.return_value = {"links": [], "meta": []}
@@ -50,4 +57,58 @@ def test_fetch_job_raises_key_error_when_no_data(monkeypatch):
     monkeypatch.setattr("requests.get", get)
 
     with pytest.raises(KeyError):
-        fetch_jobs()
+        fetch_func()
+
+
+def test_normalize_arbeitnow_job_returns_common_format(
+    raw_arbeitnow_job, normalized_arbeitnow_job
+):
+    normalized_job = normalize_arbeitnow_job(raw_arbeitnow_job)
+
+    assert normalized_job == normalized_arbeitnow_job
+
+
+def test_fetch_all_jobs_returns_normalized_jobs(
+    monkeypatch,
+    raw_arbeitnow_job,
+    normalized_arbeitnow_job,
+    raw_remotive_job,
+    normalized_remotive_job,
+):
+    raw_arbeitnow_job_dict = {**raw_arbeitnow_job, "slug": "job-10"}
+    jobs_list = [raw_arbeitnow_job, raw_arbeitnow_job_dict]
+    mock_fetch_arbeitnow_jobs = Mock(return_value=jobs_list)
+    mock_fetch_remotive_jobs = Mock(return_value=[raw_remotive_job])
+    monkeypatch.setattr("api.fetch_arbeitnow_jobs", mock_fetch_arbeitnow_jobs)
+    monkeypatch.setattr("api.fetch_remotive_jobs", mock_fetch_remotive_jobs)
+
+    result = fetch_all_jobs()
+    expected = [
+        normalized_arbeitnow_job,
+        {**normalized_arbeitnow_job, "external_id": "job-10"},
+        normalized_remotive_job,
+    ]
+    assert result == expected
+
+
+def test_normalize_remotive_job_returns_common_format(
+    raw_remotive_job, normalized_remotive_job
+):
+    normalized_job = normalize_remotive_job(raw_remotive_job)
+
+    assert normalized_job == normalized_remotive_job
+
+
+@pytest.mark.parametrize(
+    "fetch_func, key", [(fetch_arbeitnow_jobs, "data"), (fetch_remotive_jobs, "jobs")]
+)
+def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
+    jobs = [{"id": 1}, {"id": 2}]
+
+    def fake_get(url, timeout):
+        return FakeResponse(data={key: jobs}, status_code=200)
+
+    monkeypatch.setattr("requests.get", fake_get)
+    result = fetch_func()
+
+    assert result == jobs

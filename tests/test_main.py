@@ -103,12 +103,12 @@ def test_show_jobs_filters_by_keyword(keyword, expected):
 
 
 def test_fetch_command_prints_saved_jobs_count(monkeypatch, capsys):
-    fetch_jobs = Mock()
+    fetch_all_jobs = Mock()
     jobs_list = ["job1", "job2", "job3"]
-    fetch_jobs.return_value = jobs_list
+    fetch_all_jobs.return_value = jobs_list
     save_jobs = Mock()
     save_jobs.return_value = 3
-    monkeypatch.setattr("main.fetch_jobs", fetch_jobs)
+    monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
     monkeypatch.setattr("main.save_jobs", save_jobs)
 
     fetch_command(None)
@@ -123,9 +123,9 @@ def test_fetch_command_prints_saved_jobs_count(monkeypatch, capsys):
     [requests.exceptions.RequestException, KeyError],
 )
 def test_fetch_command_exits_when_fetch_fails(error, monkeypatch):
-    fetch_jobs = Mock()
-    fetch_jobs.side_effect = error
-    monkeypatch.setattr("main.fetch_jobs", fetch_jobs)
+    fetch_all_jobs = Mock()
+    fetch_all_jobs.side_effect = error
+    monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
     with pytest.raises(SystemExit):
         fetch_command(None)
 
@@ -135,11 +135,11 @@ def test_fetch_command_exits_when_fetch_fails(error, monkeypatch):
     [sqlite3.Error, KeyError],
 )
 def test_fetch_command_exits_when_save_fails(error, monkeypatch):
-    fetch_jobs = Mock()
-    fetch_jobs.return_value = ["job1", "job2", "job3"]
+    fetch_all_jobs = Mock()
+    fetch_all_jobs.return_value = ["job1", "job2", "job3"]
     save_jobs = Mock()
     save_jobs.side_effect = error
-    monkeypatch.setattr("main.fetch_jobs", fetch_jobs)
+    monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
     monkeypatch.setattr("main.save_jobs", save_jobs)
     with pytest.raises(SystemExit):
         fetch_command(None)
@@ -170,20 +170,26 @@ def test_list_command_prints_jobs(new, expected, monkeypatch, capsys):
 
 def test_stats_command_prints_stats(monkeypatch, capsys):
     mock_top_five_companies = Mock()
-    mock_remote_jobs = Mock()
+    mock_jobs_per_remote = Mock()
     mock_count_jobs = Mock()
+    mock_jobs_per_source = Mock()
     mock_top_five_companies.return_value = [
         {"company": "Kamileg", "quantity": 3},
         {"company": "Angjel", "quantity": 2},
     ]
-    mock_remote_jobs.return_value = [
+    mock_jobs_per_remote.return_value = [
         {"remote": 0, "quantity": 2},
         {"remote": 1, "quantity": 4},
     ]
     mock_count_jobs.return_value = 6
+    mock_jobs_per_source.return_value = [
+        {"source": "arbeitnow", "quantity": 2},
+        {"source": "remotive", "quantity": 4},
+    ]
     monkeypatch.setattr("main.top_five_companies", mock_top_five_companies)
-    monkeypatch.setattr("main.remote_jobs", mock_remote_jobs)
+    monkeypatch.setattr("main.jobs_per_remote", mock_jobs_per_remote)
     monkeypatch.setattr("main.count_jobs", mock_count_jobs)
+    monkeypatch.setattr("main.jobs_per_source", mock_jobs_per_source)
     stats_command(None)
     captured = capsys.readouterr()
 
@@ -193,4 +199,6 @@ def test_stats_command_prints_stats(monkeypatch, capsys):
         "Company Angjel | Quantity 2\n"
         "On site | Quantity 2\n"
         "Remote | Quantity 4\n"
+        "Source arbeitnow | Quantity 2\n"
+        "Source remotive | Quantity 4\n"
     )
