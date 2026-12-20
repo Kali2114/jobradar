@@ -57,6 +57,11 @@ company COLLATE NOCASE LIMIT 5
 """
 
 
+JOBS_PER_SOURCE = """
+SELECT source, COUNT(*) AS quantity FROM jobs GROUP BY source ORDER BY quantity DESC
+"""
+
+
 def _query_jobs(sql):
     with sqlite3.connect(DB_NAME) as connection:
         connection.row_factory = sqlite3.Row
@@ -117,3 +122,7 @@ def remote_jobs():
 
 def top_five_companies():
     return _query_jobs(JOBS_TOP_FIVE_COMPANIES)
+
+
+def jobs_per_source():
+    return _query_jobs(JOBS_PER_SOURCE)

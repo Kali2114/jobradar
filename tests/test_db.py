@@ -193,3 +193,23 @@ def test_top_five_companies_returns_only_five_records(ready_db, make_job):
         ("Puczi", 3),
         ("Saka", 3),
     }
+
+
+def test_jobs_per_source_returns_count_per_source(ready_db, make_job):
+    jobs = [
+        make_job("test-job-1", source="arbeitnow"),
+        make_job("test-job-2", source="arbeitnow"),
+        make_job("test-job-1", source="remotive"),
+    ]
+    db.save_jobs(jobs)
+    results = db.jobs_per_source()
+    assert {(row["source"], row["quantity"]) for row in results} == {
+        ("arbeitnow", 2),
+        ("remotive", 1),
+    }
+
+
+def test_jobs_per_source_returns_empty_list_when_db_is_empty(ready_db):
+    results = db.jobs_per_source()
+
+    assert results == []

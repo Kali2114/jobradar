@@ -19,7 +19,9 @@ def ready_db(db_path):
 
 @pytest.fixture
 def make_job():
-    def _build_job(external_id, company="test_name", remote=False):
+    def _build_job(
+        external_id, company="test_name", remote=False, source="test_source"
+    ):
         job = {
             "external_id": external_id,
             "title": "test_title",
@@ -27,7 +29,7 @@ def make_job():
             "location": "test_location",
             "remote": remote,
             "url": "test_url",
-            "source": "test_source",
+            "source": source,
         }
         return job
 
