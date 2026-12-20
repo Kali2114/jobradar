@@ -3,7 +3,12 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from api import fetch_all_jobs, fetch_arbeitnow_jobs, normalize_arbeitnow_job
+from api import (
+    fetch_all_jobs,
+    fetch_arbeitnow_jobs,
+    normalize_arbeitnow_job,
+    normalize_remotive_job,
+)
 
 
 class FakeResponse:
@@ -75,3 +80,11 @@ def test_fetch_all_jobs_returns_normalized_jobs(
         {**normalized_arbeitnow_job, "external_id": "job-10"},
     ]
     assert result == expected
+
+
+def test_normalize_remotive_job_returns_common_format(
+    raw_remotive_job, normalized_remotive_job
+):
+    normalized_job = normalize_remotive_job(raw_remotive_job)
+
+    assert normalized_job == normalized_remotive_job

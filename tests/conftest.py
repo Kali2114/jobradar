@@ -58,3 +58,29 @@ def normalized_arbeitnow_job():
         "location": "siedlce",
         "source": "arbeitnow",
     }
+
+
+@pytest.fixture
+def raw_remotive_job():
+    return {
+        "id": 500,
+        "url": "https://example.com",
+        "company_name": "Company",
+        "title": "Job 1",
+        "candidate_required_location": "siedlce",
+        "tags": ["elevator", "picasso"],
+        "salary": "75k - 95k",
+    }
+
+
+@pytest.fixture
+def normalized_remotive_job():
+    return {
+        "external_id": "500",
+        "company": "Company",
+        "title": "Job 1",
+        "remote": True,
+        "url": "https://example.com",
+        "location": "siedlce",
+        "source": "remotive",
+    }
