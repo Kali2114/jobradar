@@ -8,6 +8,7 @@ from api import fetch_all_jobs
 from db import (
     count_jobs,
     init_db,
+    jobs_per_source,
     list_jobs,
     list_new_jobs,
     remote_jobs,
@@ -60,6 +61,8 @@ def stats_command(args):
     for row in remote_jobs():
         remote = _check_remote(row)
         print(f"{remote} | Quantity {row['quantity']}")
+    for row in jobs_per_source():
+        print(f"Source {row['source']} | Quantity {row['quantity']}")
 
 
 def main():

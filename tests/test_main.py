@@ -172,6 +172,7 @@ def test_stats_command_prints_stats(monkeypatch, capsys):
     mock_top_five_companies = Mock()
     mock_remote_jobs = Mock()
     mock_count_jobs = Mock()
+    mock_jobs_per_source = Mock()
     mock_top_five_companies.return_value = [
         {"company": "Kamileg", "quantity": 3},
         {"company": "Angjel", "quantity": 2},
@@ -181,9 +182,14 @@ def test_stats_command_prints_stats(monkeypatch, capsys):
         {"remote": 1, "quantity": 4},
     ]
     mock_count_jobs.return_value = 6
+    mock_jobs_per_source.return_value = [
+        {"source": "arbeitnow", "quantity": 2},
+        {"source": "remotive", "quantity": 4},
+    ]
     monkeypatch.setattr("main.top_five_companies", mock_top_five_companies)
     monkeypatch.setattr("main.remote_jobs", mock_remote_jobs)
     monkeypatch.setattr("main.count_jobs", mock_count_jobs)
+    monkeypatch.setattr("main.jobs_per_source", mock_jobs_per_source)
     stats_command(None)
     captured = capsys.readouterr()
 
@@ -193,4 +199,6 @@ def test_stats_command_prints_stats(monkeypatch, capsys):
         "Company Angjel | Quantity 2\n"
         "On site | Quantity 2\n"
         "Remote | Quantity 4\n"
+        "Source arbeitnow | Quantity 2\n"
+        "Source remotive | Quantity 4\n"
     )
