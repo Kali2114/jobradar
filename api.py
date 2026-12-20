@@ -20,3 +20,7 @@ def normalize_arbeitnow_job(raw_job):
         "location": raw_job["location"],
         "source": "arbeitnow",
     }
+
+
+def fetch_all_jobs():
+    return [normalize_arbeitnow_job(job) for job in fetch_arbeitnow_jobs()]

@@ -3,7 +3,7 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from api import fetch_arbeitnow_jobs, normalize_arbeitnow_job
+from api import fetch_all_jobs, fetch_arbeitnow_jobs, normalize_arbeitnow_job
 
 
 class FakeResponse:
@@ -53,25 +53,25 @@ def test_fetch_job_raises_key_error_when_no_data(monkeypatch):
         fetch_arbeitnow_jobs()
 
 
-def test_normalize_arbeitnow_job_returns_common_format():
-    raw_job = {
-        "slug": "job-1",
-        "company_name": "Company",
-        "title": "Job 1",
-        "remote": True,
-        "url": "https://example.com",
-        "location": "siedlce",
-        "tags": ["elevator", "picasso"],
-    }
-    expected_job = {
-        "external_id": "job-1",
-        "company": "Company",
-        "title": "Job 1",
-        "remote": True,
-        "url": "https://example.com",
-        "location": "siedlce",
-        "source": "arbeitnow",
-    }
-    normalized_job = normalize_arbeitnow_job(raw_job)
+def test_normalize_arbeitnow_job_returns_common_format(
+    raw_arbeitnow_job, normalized_arbeitnow_job
+):
+    normalized_job = normalize_arbeitnow_job(raw_arbeitnow_job)
 
-    assert normalized_job == expected_job
+    assert normalized_job == normalized_arbeitnow_job
+
+
+def test_fetch_all_jobs_returns_normalized_jobs(
+    monkeypatch, raw_arbeitnow_job, normalized_arbeitnow_job
+):
+    raw_job = {**raw_arbeitnow_job, "slug": "job-10"}
+    jobs_list = [raw_arbeitnow_job, raw_job]
+    mock_fetch_arbeitnow_jobs = Mock(return_value=jobs_list)
+    monkeypatch.setattr("api.fetch_arbeitnow_jobs", mock_fetch_arbeitnow_jobs)
+
+    result = fetch_all_jobs()
+    expected = [
+        normalized_arbeitnow_job,
+        {**normalized_arbeitnow_job, "external_id": "job-10"},
+    ]
+    assert result == expected

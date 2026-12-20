@@ -32,3 +32,29 @@ def make_job():
         return job
 
     return _build_job
+
+
+@pytest.fixture
+def raw_arbeitnow_job():
+    return {
+        "slug": "job-1",
+        "company_name": "Company",
+        "title": "Job 1",
+        "remote": True,
+        "url": "https://example.com",
+        "location": "siedlce",
+        "tags": ["elevator", "picasso"],
+    }
+
+
+@pytest.fixture
+def normalized_arbeitnow_job():
+    return {
+        "external_id": "job-1",
+        "company": "Company",
+        "title": "Job 1",
+        "remote": True,
+        "url": "https://example.com",
+        "location": "siedlce",
+        "source": "arbeitnow",
+    }

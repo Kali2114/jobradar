@@ -4,7 +4,7 @@ from argparse import ArgumentParser
 
 import requests
 
-from api import fetch_arbeitnow_jobs
+from api import fetch_all_jobs
 from db import (
     count_jobs,
     init_db,
@@ -34,7 +34,7 @@ def show_jobs(jobs, keyword=None):
 
 def fetch_command(args):
     try:
-        jobs = fetch_arbeitnow_jobs()
+        jobs = fetch_all_jobs()
     except (requests.exceptions.RequestException, KeyError) as e:
         sys.exit(f"Could not fetch jobs: {e}")
     try:

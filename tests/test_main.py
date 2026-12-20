@@ -103,12 +103,12 @@ def test_show_jobs_filters_by_keyword(keyword, expected):
 
 
 def test_fetch_command_prints_saved_jobs_count(monkeypatch, capsys):
-    fetch_arbeitnow_jobs = Mock()
+    fetch_all_jobs = Mock()
     jobs_list = ["job1", "job2", "job3"]
-    fetch_arbeitnow_jobs.return_value = jobs_list
+    fetch_all_jobs.return_value = jobs_list
     save_jobs = Mock()
     save_jobs.return_value = 3
-    monkeypatch.setattr("main.fetch_arbeitnow_jobs", fetch_arbeitnow_jobs)
+    monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
     monkeypatch.setattr("main.save_jobs", save_jobs)
 
     fetch_command(None)
@@ -123,9 +123,9 @@ def test_fetch_command_prints_saved_jobs_count(monkeypatch, capsys):
     [requests.exceptions.RequestException, KeyError],
 )
 def test_fetch_command_exits_when_fetch_fails(error, monkeypatch):
-    fetch_arbeitnow_jobs = Mock()
-    fetch_arbeitnow_jobs.side_effect = error
-    monkeypatch.setattr("main.fetch_arbeitnow_jobs", fetch_arbeitnow_jobs)
+    fetch_all_jobs = Mock()
+    fetch_all_jobs.side_effect = error
+    monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
     with pytest.raises(SystemExit):
         fetch_command(None)
 
@@ -135,11 +135,11 @@ def test_fetch_command_exits_when_fetch_fails(error, monkeypatch):
     [sqlite3.Error, KeyError],
 )
 def test_fetch_command_exits_when_save_fails(error, monkeypatch):
-    fetch_arbeitnow_jobs = Mock()
-    fetch_arbeitnow_jobs.return_value = ["job1", "job2", "job3"]
+    fetch_all_jobs = Mock()
+    fetch_all_jobs.return_value = ["job1", "job2", "job3"]
     save_jobs = Mock()
     save_jobs.side_effect = error
-    monkeypatch.setattr("main.fetch_arbeitnow_jobs", fetch_arbeitnow_jobs)
+    monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
     monkeypatch.setattr("main.save_jobs", save_jobs)
     with pytest.raises(SystemExit):
         fetch_command(None)
