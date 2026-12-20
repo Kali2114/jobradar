@@ -44,4 +44,6 @@ def normalize_remotive_job(raw_job):
 
 
 def fetch_all_jobs():
-    return [normalize_arbeitnow_job(job) for job in fetch_arbeitnow_jobs()]
+    arbeitnow_jobs = [normalize_arbeitnow_job(job) for job in fetch_arbeitnow_jobs()]
+    remotive_jobs = [normalize_remotive_job(job) for job in fetch_remotive_jobs()]
+    return [*arbeitnow_jobs, *remotive_jobs]

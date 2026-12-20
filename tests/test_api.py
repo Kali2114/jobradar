@@ -69,17 +69,24 @@ def test_normalize_arbeitnow_job_returns_common_format(
 
 
 def test_fetch_all_jobs_returns_normalized_jobs(
-    monkeypatch, raw_arbeitnow_job, normalized_arbeitnow_job
+    monkeypatch,
+    raw_arbeitnow_job,
+    normalized_arbeitnow_job,
+    raw_remotive_job,
+    normalized_remotive_job,
 ):
-    raw_job = {**raw_arbeitnow_job, "slug": "job-10"}
-    jobs_list = [raw_arbeitnow_job, raw_job]
+    raw_arbeitnow_job_dict = {**raw_arbeitnow_job, "slug": "job-10"}
+    jobs_list = [raw_arbeitnow_job, raw_arbeitnow_job_dict]
     mock_fetch_arbeitnow_jobs = Mock(return_value=jobs_list)
+    mock_fetch_remotive_jobs = Mock(return_value=[raw_remotive_job])
     monkeypatch.setattr("api.fetch_arbeitnow_jobs", mock_fetch_arbeitnow_jobs)
+    monkeypatch.setattr("api.fetch_remotive_jobs", mock_fetch_remotive_jobs)
 
     result = fetch_all_jobs()
     expected = [
         normalized_arbeitnow_job,
         {**normalized_arbeitnow_job, "external_id": "job-10"},
+        normalized_remotive_job,
     ]
     assert result == expected
 
