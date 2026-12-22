@@ -4,7 +4,7 @@ A command-line tool that fetches job offers from several job-board APIs ([Arbeit
 
 ## Features
 
-- **fetch**: download the current job offers from all sources and save them to the database (duplicates are skipped per source)
+- **fetch**: download the current job offers from all sources and save them to the database (duplicates are skipped per source). If one source is down, the offers from the others are still saved and a `WARNING` line tells you which source failed and why; `fetch` stops with an error only when every source fails
 - **list**: show the saved offers
   - `--keyword`: filter by a word in the job title (case-insensitive)
   - `--new`: show only the offers added by the latest `fetch`
@@ -35,6 +35,13 @@ python main.py list --new                   # only offers from the latest fetch
 python main.py list --new --keyword manager # options can be combined
 python main.py stats                        # summary statistics
 python main.py -h                           # help
+```
+
+Example output of `fetch` when one source is down:
+
+```
+WARNING: HTTPSConnectionPool(host='remotive.com', port=443): Read timed out. (read timeout=5): Error with remotive jobs
+Saved 12 new jobs
 ```
 
 Example output of `stats`:
@@ -71,9 +78,9 @@ Every job board returns offers in its own shape (`company_name` vs `company`, a 
 | `url` | str | `url` | `url` |
 | `source` | str | `"arbeitnow"` | `"remotive"` |
 
-`fetch_all_jobs()` collects offers from every source, so the rest of the app only ever sees the common format. The database treats the pair `(external_id, source)` as unique, so two boards can use the same id without clashing.
+`fetch_all_jobs()` collects offers from every source and returns a pair `(errors, jobs)`: a list of messages for the sources that failed, and the normalized offers from the ones that worked. A failing source (network error, bad HTTP status, unexpected response shape) does not stop the others, and the rest of the app only ever sees the common format. The database treats the pair `(external_id, source)` as unique, so two boards can use the same id without clashing.
 
-Adding a new job board means adding one fetch function, one normalizer and one line in `fetch_all_jobs()`.
+Adding a new job board means adding one fetch function, one normalizer and one more source in `fetch_all_jobs()`.
 
 > If you have a `jobs.db` from an older version, delete it before the first `fetch`: the table schema changed (`slug` became `external_id`, and a `source` column was added).
 
@@ -92,7 +99,7 @@ Run the tests:
 pytest
 ```
 
-The test suite (47 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
+The test suite (51 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
 
 On every commit, pre-commit runs **black** (formatting) and **ruff** (linting, import sorting). To check the whole project by hand:
 
@@ -123,5 +130,4 @@ pre-commit run --all-files
 - `stats --limit N`
 - fetching more pages from the API
 - more job boards (RemoteOK, Himalayas, Jobicy)
-- keep fetching when one source is down instead of stopping the whole `fetch`
 - REST API with FastAPI

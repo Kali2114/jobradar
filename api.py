@@ -44,6 +44,17 @@ def normalize_remotive_job(raw_job):
 
 
 def fetch_all_jobs():
-    arbeitnow_jobs = [normalize_arbeitnow_job(job) for job in fetch_arbeitnow_jobs()]
-    remotive_jobs = [normalize_remotive_job(job) for job in fetch_remotive_jobs()]
-    return [*arbeitnow_jobs, *remotive_jobs]
+    errors = []
+    try:
+        arbeitnow_jobs = [
+            normalize_arbeitnow_job(job) for job in fetch_arbeitnow_jobs()
+        ]
+    except (requests.exceptions.RequestException, KeyError) as e:
+        errors.append(f"{e}: Error with arbeitnow jobs")
+        arbeitnow_jobs = []
+    try:
+        remotive_jobs = [normalize_remotive_job(job) for job in fetch_remotive_jobs()]
+    except (requests.exceptions.RequestException, KeyError) as e:
+        errors.append(f"{e}: Error with remotive jobs")
+        remotive_jobs = []
+    return (errors, [*arbeitnow_jobs, *remotive_jobs])
