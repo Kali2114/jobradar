@@ -83,11 +83,14 @@ def test_fetch_all_jobs_returns_normalized_jobs(
     monkeypatch.setattr("api.fetch_remotive_jobs", mock_fetch_remotive_jobs)
 
     result = fetch_all_jobs()
-    expected = [
-        normalized_arbeitnow_job,
-        {**normalized_arbeitnow_job, "external_id": "job-10"},
-        normalized_remotive_job,
-    ]
+    expected = (
+        [],
+        [
+            normalized_arbeitnow_job,
+            {**normalized_arbeitnow_job, "external_id": "job-10"},
+            normalized_remotive_job,
+        ],
+    )
     assert result == expected
 
 
@@ -114,11 +117,58 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
     assert result == jobs
 
 
-def test_fetch_all_jobs_returns_arbeitnow_jobs_list_when_remotive_fails(
-    monkeypatch, raw_arbeitnow_job
+@pytest.mark.parametrize(
+    "remotive_fails, arbeitnow_fails, expected",
+    [
+        [False, True, ["timeout: Error with arbeitnow jobs"]],
+        [True, False, ["timeout: Error with remotive jobs"]],
+        [
+            True,
+            True,
+            ["timeout: Error with arbeitnow jobs", "timeout: Error with remotive jobs"],
+        ],
+    ],
+)
+def test_fetch_all_jobs_skips_failed_sources_and_reports_errors(
+    monkeypatch,
+    raw_arbeitnow_job,
+    raw_remotive_job,
+    remotive_fails,
+    arbeitnow_fails,
+    expected,
 ):
-    remotive_mock = Mock()
-    arbeitnow_mock = Mock()
+    return_jobs = []
     raw_arbeitnow_job_dict = {**raw_arbeitnow_job, "slug": "job-10"}
-    arbeitnow_mock.return_value = [raw_arbeitnow_job, raw_arbeitnow_job_dict]
+    raw_remotive_job_dict = {**raw_remotive_job, "id": 11}
+    if remotive_fails:
+        remotive_mock = Mock(
+            side_effect=requests.exceptions.RequestException("timeout")
+        )
+    else:
+        remotive_mock = Mock()
+        remotive_mock.return_value = [raw_remotive_job, raw_remotive_job_dict]
+        return_jobs.extend(
+            [
+                normalize_remotive_job(raw_remotive_job),
+                normalize_remotive_job(raw_remotive_job_dict),
+            ]
+        )
+    if arbeitnow_fails:
+        arbeitnow_mock = Mock(
+            side_effect=requests.exceptions.RequestException("timeout")
+        )
+    else:
+        arbeitnow_mock = Mock()
+        arbeitnow_mock.return_value = [raw_arbeitnow_job, raw_arbeitnow_job_dict]
+        return_jobs.extend(
+            [
+                normalize_arbeitnow_job(raw_arbeitnow_job),
+                normalize_arbeitnow_job(raw_arbeitnow_job_dict),
+            ]
+        )
+
     monkeypatch.setattr("api.fetch_remotive_jobs", remotive_mock)
+    monkeypatch.setattr("api.fetch_arbeitnow_jobs", arbeitnow_mock)
+    result = fetch_all_jobs()
+
+    assert result == (expected, return_jobs)
