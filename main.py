@@ -2,8 +2,6 @@ import sqlite3
 import sys
 from argparse import ArgumentParser
 
-import requests
-
 from api import fetch_all_jobs
 from db import (
     count_jobs,
@@ -34,10 +32,12 @@ def show_jobs(jobs, keyword=None):
 
 
 def fetch_command(args):
-    try:
-        jobs = fetch_all_jobs()
-    except (requests.exceptions.RequestException, KeyError) as e:
-        sys.exit(f"Could not fetch jobs: {e}")
+    errors, jobs = fetch_all_jobs()
+    if not jobs and errors:
+        format_error = " ".join(errors)
+        sys.exit(f"WARNING: {format_error}")
+    for error in errors:
+        print(f"WARNING: {error}")
     try:
         quantity = save_jobs(jobs)
     except (sqlite3.Error, KeyError) as e:

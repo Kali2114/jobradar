@@ -3,7 +3,6 @@ import sqlite3
 from unittest.mock import Mock
 
 import pytest
-import requests
 
 from main import _check_remote, fetch_command, list_command, show_jobs, stats_command
 
@@ -102,29 +101,56 @@ def test_show_jobs_filters_by_keyword(keyword, expected):
     assert results == expected
 
 
-def test_fetch_command_prints_saved_jobs_count(monkeypatch, capsys):
+@pytest.mark.parametrize(
+    "errors, jobs, expected",
+    [
+        [
+            ["timeout: error with remotive"],
+            ["arbeitnow1", "arbeitnow2", "arbeitnow3"],
+            "WARNING: timeout: error with remotive\nSaved 3 new jobs\n",
+        ],
+        [
+            ["timeout: error with arbeitnow"],
+            ["remotive1", "remotive2", "remotive3"],
+            "WARNING: timeout: error with arbeitnow\nSaved 3 new jobs\n",
+        ],
+        [
+            [],
+            [
+                "arbeitnow1",
+                "arbeitnow2",
+                "arbeitnow3",
+                "remotive1",
+                "remotive2",
+                "remotive3",
+            ],
+            "Saved 6 new jobs\n",
+        ],
+    ],
+)
+def test_fetch_command_prints_errors_and_saved_jobs_count(
+    monkeypatch, capsys, errors, jobs, expected
+):
     fetch_all_jobs = Mock()
-    jobs_list = ["job1", "job2", "job3"]
-    fetch_all_jobs.return_value = jobs_list
+    fetch_all_jobs.return_value = (errors, jobs)
     save_jobs = Mock()
-    save_jobs.return_value = 3
+    save_jobs.return_value = len(jobs)
     monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
     monkeypatch.setattr("main.save_jobs", save_jobs)
 
     fetch_command(None)
     captured = capsys.readouterr()
 
-    save_jobs.assert_called_once_with(jobs_list)
-    assert captured.out == "Saved 3 new jobs\n"
+    save_jobs.assert_called_once_with(jobs)
+    assert captured.out == expected
 
 
-@pytest.mark.parametrize(
-    "error",
-    [requests.exceptions.RequestException, KeyError],
-)
-def test_fetch_command_exits_when_fetch_fails(error, monkeypatch):
+def test_fetch_command_exits_when_all_sources_fail(monkeypatch):
     fetch_all_jobs = Mock()
-    fetch_all_jobs.side_effect = error
+    fetch_all_jobs.return_value = (
+        ["timeout: Error with arbeitnow jobs", "timeout: Error with remotive jobs"],
+        [],
+    )
     monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
     with pytest.raises(SystemExit):
         fetch_command(None)
@@ -136,7 +162,7 @@ def test_fetch_command_exits_when_fetch_fails(error, monkeypatch):
 )
 def test_fetch_command_exits_when_save_fails(error, monkeypatch):
     fetch_all_jobs = Mock()
-    fetch_all_jobs.return_value = ["job1", "job2", "job3"]
+    fetch_all_jobs.return_value = ([], ["job1", "job2", "job3"])
     save_jobs = Mock()
     save_jobs.side_effect = error
     monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
