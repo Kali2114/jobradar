@@ -112,3 +112,13 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
     result = fetch_func()
 
     assert result == jobs
+
+
+def test_fetch_all_jobs_returns_arbeitnow_jobs_list_when_remotive_fails(
+    monkeypatch, raw_arbeitnow_job
+):
+    remotive_mock = Mock()
+    arbeitnow_mock = Mock()
+    raw_arbeitnow_job_dict = {**raw_arbeitnow_job, "slug": "job-10"}
+    arbeitnow_mock.return_value = [raw_arbeitnow_job, raw_arbeitnow_job_dict]
+    monkeypatch.setattr("api.fetch_remotive_jobs", remotive_mock)
