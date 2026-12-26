@@ -4,7 +4,7 @@ A command-line tool that fetches job offers from several job-board APIs ([Arbeit
 
 ## Features
 
-- **fetch**: download the current job offers from all sources and save them to the database (duplicates are skipped per source). If one source is down, the offers from the others are still saved and a `WARNING` line tells you which source failed and why; `fetch` stops with an error only when every source fails
+- **fetch**: download the current job offers from all sources and save them to the database (duplicates are skipped per source). If one source is down, the offers from the others are still saved and a `WARNING` line tells you which source failed and the type of error (never the request URL, so API keys do not leak into the output); `fetch` stops with an error only when every source fails
   - `--keyword`: search Adzuna for this word (Arbeitnow and Remotive ignore it); Adzuna returns up to 20 offers per fetch
 - **list**: show the saved offers
   - `--keyword`: filter by a word in the job title (case-insensitive)
@@ -49,7 +49,7 @@ python main.py -h                           # help
 Example output of `fetch` when one source is down:
 
 ```
-WARNING: HTTPSConnectionPool(host='remotive.com', port=443): Read timed out. (read timeout=5): Error with remotive jobs
+WARNING: ReadTimeout: Error with remotive jobs
 Saved 12 new jobs
 ```
 
