@@ -5,6 +5,7 @@ A command-line tool that fetches job offers from several job-board APIs ([Arbeit
 ## Features
 
 - **fetch**: download the current job offers from all sources and save them to the database (duplicates are skipped per source). If one source is down, the offers from the others are still saved and a `WARNING` line tells you which source failed and why; `fetch` stops with an error only when every source fails
+  - `--keyword`: search Adzuna for this word (Arbeitnow and Remotive ignore it); Adzuna returns up to 20 offers per fetch
 - **list**: show the saved offers
   - `--keyword`: filter by a word in the job title (case-insensitive)
   - `--new`: show only the offers added by the latest `fetch`
@@ -36,6 +37,7 @@ API_KEY=your_adzuna_app_key
 
 ```bash
 python main.py fetch                        # fetch and save new offers
+python main.py fetch --keyword python       # Adzuna offers only for "python"
 python main.py list                         # list all saved offers
 python main.py list --keyword python        # only offers with "python" in the title
 python main.py list --new                   # only offers from the latest fetch
@@ -106,7 +108,7 @@ Run the tests:
 pytest
 ```
 
-The test suite (51 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
+The test suite (59 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
 
 On every commit, pre-commit runs **black** (formatting) and **ruff** (linting, import sorting). To check the whole project by hand:
 

@@ -4,6 +4,7 @@ import pytest
 import requests
 
 from api import (
+    ADZUNA_URL,
     fetch_adzuna_jobs,
     fetch_all_jobs,
     fetch_arbeitnow_jobs,
@@ -95,7 +96,8 @@ def test_fetch_all_jobs_returns_normalized_jobs(
     monkeypatch.setattr("api.fetch_arbeitnow_jobs", mock_fetch_arbeitnow_jobs)
     monkeypatch.setattr("api.fetch_remotive_jobs", mock_fetch_remotive_jobs)
     monkeypatch.setattr("api.fetch_adzuna_jobs", mock_fetch_adzuna_jobs)
-    result = fetch_all_jobs()
+    result = fetch_all_jobs("python")
+    mock_fetch_adzuna_jobs.assert_called_once_with(keyword="python")
     expected = (
         [],
         [
@@ -230,3 +232,20 @@ def test_fetch_all_jobs_skips_failed_sources_and_reports_errors(
     result = fetch_all_jobs()
 
     assert result == (expected, return_jobs)
+
+
+@pytest.mark.parametrize(
+    "keyword, expected",
+    [
+        ["python", "&what=python"],
+        [None, ""],
+    ],
+)
+def test_fetch_adzuna_jobs_adds_keyword_to_url(monkeypatch, keyword, expected):
+
+    adzuna_mock = Mock()
+    adzuna_mock.return_value = FakeResponse(data={"results": []}, status_code=200)
+    monkeypatch.setattr("requests.get", adzuna_mock)
+    fetch_adzuna_jobs(keyword)
+
+    adzuna_mock.assert_called_once_with(f"{ADZUNA_URL}{expected}", timeout=5)

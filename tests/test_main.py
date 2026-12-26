@@ -137,10 +137,12 @@ def test_fetch_command_prints_errors_and_saved_jobs_count(
     save_jobs.return_value = len(jobs)
     monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
     monkeypatch.setattr("main.save_jobs", save_jobs)
+    args = argparse.Namespace(keyword="python")
 
-    fetch_command(None)
+    fetch_command(args)
     captured = capsys.readouterr()
 
+    fetch_all_jobs.assert_called_once_with("python")
     save_jobs.assert_called_once_with(jobs)
     assert captured.out == expected
 
@@ -152,8 +154,9 @@ def test_fetch_command_exits_when_all_sources_fail(monkeypatch):
         [],
     )
     monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
+    args = argparse.Namespace(keyword="python")
     with pytest.raises(SystemExit):
-        fetch_command(None)
+        fetch_command(args)
 
 
 @pytest.mark.parametrize(
@@ -167,8 +170,9 @@ def test_fetch_command_exits_when_save_fails(error, monkeypatch):
     save_jobs.side_effect = error
     monkeypatch.setattr("main.fetch_all_jobs", fetch_all_jobs)
     monkeypatch.setattr("main.save_jobs", save_jobs)
+    args = argparse.Namespace(keyword=None)
     with pytest.raises(SystemExit):
-        fetch_command(None)
+        fetch_command(args)
 
 
 @pytest.mark.parametrize(

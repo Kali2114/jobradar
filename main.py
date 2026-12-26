@@ -32,7 +32,7 @@ def show_jobs(jobs, keyword=None):
 
 
 def fetch_command(args):
-    errors, jobs = fetch_all_jobs()
+    errors, jobs = fetch_all_jobs(args.keyword)
     if not jobs and errors:
         format_error = " ".join(errors)
         sys.exit(f"WARNING: {format_error}")
@@ -75,6 +75,7 @@ def main():
     list_parser.add_argument("--keyword", help="Job keyword")
     list_parser.add_argument("--new", help="Only new jobs", action="store_true")
     list_parser.set_defaults(func=list_command)
+    fetch_parser.add_argument("--keyword", help="Search keyword for Adzuna")
     fetch_parser.set_defaults(func=fetch_command)
     stats_parser.set_defaults(func=stats_command)
     args = parser.parse_args()
