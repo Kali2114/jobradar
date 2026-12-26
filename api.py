@@ -79,18 +79,18 @@ def fetch_all_jobs(keyword=None):
             normalize_arbeitnow_job(job) for job in fetch_arbeitnow_jobs()
         ]
     except (requests.exceptions.RequestException, KeyError) as e:
-        errors.append(f"{e}: Error with arbeitnow jobs")
+        errors.append(f"{type(e).__name__}: Error with arbeitnow jobs")
         arbeitnow_jobs = []
     try:
         remotive_jobs = [normalize_remotive_job(job) for job in fetch_remotive_jobs()]
     except (requests.exceptions.RequestException, KeyError) as e:
-        errors.append(f"{e}: Error with remotive jobs")
+        errors.append(f"{type(e).__name__}: Error with remotive jobs")
         remotive_jobs = []
     try:
         adzuna_jobs = [
             normalize_adzuna_job(job) for job in fetch_adzuna_jobs(keyword=keyword)
         ]
     except (requests.exceptions.RequestException, KeyError) as e:
-        errors.append(f"{e}: Error with adzuna jobs")
+        errors.append(f"{type(e).__name__}: Error with adzuna jobs")
         adzuna_jobs = []
     return (errors, [*arbeitnow_jobs, *remotive_jobs, *adzuna_jobs])

@@ -141,36 +141,45 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
 @pytest.mark.parametrize(
     "arbeitnow_fails, remotive_fails, adzuna_fails, expected",
     [
-        [True, False, False, ["timeout: Error with arbeitnow jobs"]],
-        [False, True, False, ["timeout: Error with remotive jobs"]],
+        [True, False, False, ["RequestException: Error with arbeitnow jobs"]],
+        [False, True, False, ["RequestException: Error with remotive jobs"]],
         [
             True,
             False,
             True,
-            ["timeout: Error with arbeitnow jobs", "timeout: Error with adzuna jobs"],
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with adzuna jobs",
+            ],
         ],
         [
             True,
             True,
             True,
             [
-                "timeout: Error with arbeitnow jobs",
-                "timeout: Error with remotive jobs",
-                "timeout: Error with adzuna jobs",
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
             ],
         ],
         [
             False,
             True,
             True,
-            ["timeout: Error with remotive jobs", "timeout: Error with adzuna jobs"],
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+            ],
         ],
-        [False, False, True, ["timeout: Error with adzuna jobs"]],
+        [False, False, True, ["RequestException: Error with adzuna jobs"]],
         [
             True,
             True,
             False,
-            ["timeout: Error with arbeitnow jobs", "timeout: Error with remotive jobs"],
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+            ],
         ],
     ],
 )
