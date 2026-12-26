@@ -86,3 +86,30 @@ def normalized_remotive_job():
         "location": "siedlce",
         "source": "remotive",
     }
+
+
+@pytest.fixture
+def raw_adzuna_job():
+    return {
+        "id": "500",
+        "redirect_url": "https://example.com",
+        "company": {"display_name": "Company"},
+        "title": "Job 1",
+        "location": {"display_name": "Warszawa, Mazowieckie"},
+        "salary_min": 2222,
+        "salary_max": 3222,
+        "description": "Job 1, yea",
+    }
+
+
+@pytest.fixture
+def normalized_adzuna_job():
+    return {
+        "external_id": "500",
+        "company": "Company",
+        "title": "Job 1",
+        "remote": False,
+        "url": "https://example.com",
+        "location": "Warszawa, Mazowieckie",
+        "source": "adzuna",
+    }

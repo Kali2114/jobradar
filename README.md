@@ -1,6 +1,6 @@
 # jobradar
 
-A command-line tool that fetches job offers from several job-board APIs ([Arbeitnow](https://www.arbeitnow.com/) and [Remotive](https://remotive.com/)), normalizes them to one common format, stores them in a local SQLite database and lets you search them and see what's new since the last run.
+A command-line tool that fetches job offers from several job-board APIs ([Arbeitnow](https://www.arbeitnow.com/), [Remotive](https://remotive.com/) and [Adzuna](https://www.adzuna.pl/), which has offers from Poland), normalizes them to one common format, stores them in a local SQLite database and lets you search them and see what's new since the last run.
 
 ## Features
 
@@ -13,7 +13,7 @@ A command-line tool that fetches job offers from several job-board APIs ([Arbeit
 ## Requirements
 
 - Python 3.12+
-- No API key needed
+- A free [Adzuna API](https://developer.adzuna.com/) account (Arbeitnow and Remotive need no key)
 
 ## Installation
 
@@ -23,6 +23,13 @@ cd jobradar
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+Create a `.env` file in the project folder with your Adzuna keys (it is in `.gitignore`, never commit it):
+
+```
+API_ID=your_adzuna_app_id
+API_KEY=your_adzuna_app_key
 ```
 
 ## Usage
@@ -68,15 +75,15 @@ Every job board returns offers in its own shape (`company_name` vs `company`, a 
 - a **fetch** function that downloads the raw list of offers,
 - a **normalize** function that turns one raw offer into the common format:
 
-| field | type | Arbeitnow | Remotive |
-|---|---|---|---|
-| `external_id` | str | `slug` | `id` (converted to text) |
-| `title` | str | `title` | `title` |
-| `company` | str | `company_name` | `company_name` |
-| `location` | str | `location` | `candidate_required_location` |
-| `remote` | bool | `remote` | always `True` |
-| `url` | str | `url` | `url` |
-| `source` | str | `"arbeitnow"` | `"remotive"` |
+| field | type | Arbeitnow | Remotive | Adzuna |
+|---|---|---|---|---|
+| `external_id` | str | `slug` | `id` (converted to text) | `id` |
+| `title` | str | `title` | `title` | `title` |
+| `company` | str | `company_name` | `company_name` | `company.display_name` |
+| `location` | str | `location` | `candidate_required_location` | `location.display_name` |
+| `remote` | bool | `remote` | always `True` | always `False` (Adzuna has no remote flag) |
+| `url` | str | `url` | `url` | `redirect_url` |
+| `source` | str | `"arbeitnow"` | `"remotive"` | `"adzuna"` |
 
 `fetch_all_jobs()` collects offers from every source and returns a pair `(errors, jobs)`: a list of messages for the sources that failed, and the normalized offers from the ones that worked. A failing source (network error, bad HTTP status, unexpected response shape) does not stop the others, and the rest of the app only ever sees the common format. The database treats the pair `(external_id, source)` as unique, so two boards can use the same id without clashing.
 
@@ -119,6 +126,7 @@ pre-commit run --all-files
 ## Built with
 
 - [requests](https://requests.readthedocs.io/): HTTP requests
+- [python-dotenv](https://pypi.org/project/python-dotenv/): loading API keys from `.env`
 - `sqlite3`: built-in database
 - `argparse`: built-in command-line parsing
 - [pytest](https://docs.pytest.org/): tests, with `unittest.mock` for mocking
@@ -130,4 +138,5 @@ pre-commit run --all-files
 - `stats --limit N`
 - fetching more pages from the API
 - more job boards (RemoteOK, Himalayas, Jobicy)
+- detect remote offers from Adzuna (title/description)
 - REST API with FastAPI

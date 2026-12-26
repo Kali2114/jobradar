@@ -1,7 +1,18 @@
+import os
+
 import requests
+from dotenv import load_dotenv
+
+load_dotenv(verbose=True)
+
+api_key = os.getenv("API_KEY")
+api_id = os.getenv("API_ID")
 
 ARBEITNOW_URL = "https://www.arbeitnow.com/api/job-board-api"
 REMOTIVE_URL = "https://remotive.com/api/remote-jobs"
+ADZUNA_URL = (
+    f"https://api.adzuna.com/v1/api/jobs/pl/search/1?app_id={api_id}&app_key={api_key}"
+)
 
 
 def _fetch_jobs(url, key):
@@ -17,6 +28,10 @@ def fetch_arbeitnow_jobs():
 
 def fetch_remotive_jobs():
     return _fetch_jobs(REMOTIVE_URL, "jobs")
+
+
+def fetch_adzuna_jobs():
+    return _fetch_jobs(ADZUNA_URL, "results")
 
 
 def normalize_arbeitnow_job(raw_job):
@@ -43,6 +58,18 @@ def normalize_remotive_job(raw_job):
     }
 
 
+def normalize_adzuna_job(raw_job):
+    return {
+        "external_id": raw_job["id"],
+        "company": raw_job["company"]["display_name"],
+        "title": raw_job["title"],
+        "remote": False,
+        "url": raw_job["redirect_url"],
+        "location": raw_job["location"]["display_name"],
+        "source": "adzuna",
+    }
+
+
 def fetch_all_jobs():
     errors = []
     try:
@@ -57,4 +84,9 @@ def fetch_all_jobs():
     except (requests.exceptions.RequestException, KeyError) as e:
         errors.append(f"{e}: Error with remotive jobs")
         remotive_jobs = []
-    return (errors, [*arbeitnow_jobs, *remotive_jobs])
+    try:
+        adzuna_jobs = [normalize_adzuna_job(job) for job in fetch_adzuna_jobs()]
+    except (requests.exceptions.RequestException, KeyError) as e:
+        errors.append(f"{e}: Error with adzuna jobs")
+        adzuna_jobs = []
+    return (errors, [*arbeitnow_jobs, *remotive_jobs, *adzuna_jobs])
