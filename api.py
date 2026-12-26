@@ -72,25 +72,31 @@ def normalize_adzuna_job(raw_job):
     }
 
 
-def fetch_all_jobs(keyword=None):
+def _safe_fetch_jobs(fetch, normalize, source):
     errors = []
     try:
-        arbeitnow_jobs = [
-            normalize_arbeitnow_job(job) for job in fetch_arbeitnow_jobs()
-        ]
+        jobs = [normalize(job) for job in fetch()]
     except (requests.exceptions.RequestException, KeyError) as e:
-        errors.append(f"{type(e).__name__}: Error with arbeitnow jobs")
-        arbeitnow_jobs = []
-    try:
-        remotive_jobs = [normalize_remotive_job(job) for job in fetch_remotive_jobs()]
-    except (requests.exceptions.RequestException, KeyError) as e:
-        errors.append(f"{type(e).__name__}: Error with remotive jobs")
-        remotive_jobs = []
-    try:
-        adzuna_jobs = [
-            normalize_adzuna_job(job) for job in fetch_adzuna_jobs(keyword=keyword)
-        ]
-    except (requests.exceptions.RequestException, KeyError) as e:
-        errors.append(f"{type(e).__name__}: Error with adzuna jobs")
-        adzuna_jobs = []
-    return (errors, [*arbeitnow_jobs, *remotive_jobs, *adzuna_jobs])
+        errors.append(f"{type(e).__name__}: Error with {source} jobs")
+        jobs = []
+    return errors, jobs
+
+
+def fetch_all_jobs(keyword=None):
+    arbeitnow_errors, arbeitnow_jobs = _safe_fetch_jobs(
+        fetch_arbeitnow_jobs, normalize_arbeitnow_job, source="arbeitnow"
+    )
+    remotive_errors, remotive_jobs = _safe_fetch_jobs(
+        fetch_remotive_jobs, normalize_remotive_job, source="remotive"
+    )
+
+    def fetch_adzuna_with_keyword():
+        return fetch_adzuna_jobs(keyword=keyword)
+
+    adzuna_errors, adzuna_jobs = _safe_fetch_jobs(
+        fetch_adzuna_with_keyword, normalize_adzuna_job, source="adzuna"
+    )
+    return (
+        [*arbeitnow_errors, *remotive_errors, *adzuna_errors],
+        [*arbeitnow_jobs, *remotive_jobs, *adzuna_jobs],
+    )
