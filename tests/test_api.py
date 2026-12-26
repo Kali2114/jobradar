@@ -4,9 +4,12 @@ import pytest
 import requests
 
 from api import (
+    ADZUNA_URL,
+    fetch_adzuna_jobs,
     fetch_all_jobs,
     fetch_arbeitnow_jobs,
     fetch_remotive_jobs,
+    normalize_adzuna_job,
     normalize_arbeitnow_job,
     normalize_remotive_job,
 )
@@ -68,27 +71,40 @@ def test_normalize_arbeitnow_job_returns_common_format(
     assert normalized_job == normalized_arbeitnow_job
 
 
+def test_normalize_adzuna_job_returns_common_format(
+    raw_adzuna_job, normalized_adzuna_job
+):
+    normalized_job = normalize_adzuna_job(raw_adzuna_job)
+
+    assert normalized_job == normalized_adzuna_job
+
+
 def test_fetch_all_jobs_returns_normalized_jobs(
     monkeypatch,
     raw_arbeitnow_job,
     normalized_arbeitnow_job,
     raw_remotive_job,
     normalized_remotive_job,
+    raw_adzuna_job,
+    normalized_adzuna_job,
 ):
     raw_arbeitnow_job_dict = {**raw_arbeitnow_job, "slug": "job-10"}
     jobs_list = [raw_arbeitnow_job, raw_arbeitnow_job_dict]
     mock_fetch_arbeitnow_jobs = Mock(return_value=jobs_list)
     mock_fetch_remotive_jobs = Mock(return_value=[raw_remotive_job])
+    mock_fetch_adzuna_jobs = Mock(return_value=[raw_adzuna_job])
     monkeypatch.setattr("api.fetch_arbeitnow_jobs", mock_fetch_arbeitnow_jobs)
     monkeypatch.setattr("api.fetch_remotive_jobs", mock_fetch_remotive_jobs)
-
-    result = fetch_all_jobs()
+    monkeypatch.setattr("api.fetch_adzuna_jobs", mock_fetch_adzuna_jobs)
+    result = fetch_all_jobs("python")
+    mock_fetch_adzuna_jobs.assert_called_once_with(keyword="python")
     expected = (
         [],
         [
             normalized_arbeitnow_job,
             {**normalized_arbeitnow_job, "external_id": "job-10"},
             normalized_remotive_job,
+            normalized_adzuna_job,
         ],
     )
     assert result == expected
@@ -103,7 +119,12 @@ def test_normalize_remotive_job_returns_common_format(
 
 
 @pytest.mark.parametrize(
-    "fetch_func, key", [(fetch_arbeitnow_jobs, "data"), (fetch_remotive_jobs, "jobs")]
+    "fetch_func, key",
+    [
+        (fetch_arbeitnow_jobs, "data"),
+        (fetch_remotive_jobs, "jobs"),
+        (fetch_adzuna_jobs, "results"),
+    ],
 )
 def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
     jobs = [{"id": 1}, {"id": 2}]
@@ -118,13 +139,37 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
 
 
 @pytest.mark.parametrize(
-    "remotive_fails, arbeitnow_fails, expected",
+    "arbeitnow_fails, remotive_fails, adzuna_fails, expected",
     [
-        [False, True, ["timeout: Error with arbeitnow jobs"]],
-        [True, False, ["timeout: Error with remotive jobs"]],
+        [True, False, False, ["timeout: Error with arbeitnow jobs"]],
+        [False, True, False, ["timeout: Error with remotive jobs"]],
+        [
+            True,
+            False,
+            True,
+            ["timeout: Error with arbeitnow jobs", "timeout: Error with adzuna jobs"],
+        ],
         [
             True,
             True,
+            True,
+            [
+                "timeout: Error with arbeitnow jobs",
+                "timeout: Error with remotive jobs",
+                "timeout: Error with adzuna jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            True,
+            ["timeout: Error with remotive jobs", "timeout: Error with adzuna jobs"],
+        ],
+        [False, False, True, ["timeout: Error with adzuna jobs"]],
+        [
+            True,
+            True,
+            False,
             ["timeout: Error with arbeitnow jobs", "timeout: Error with remotive jobs"],
         ],
     ],
@@ -133,26 +178,16 @@ def test_fetch_all_jobs_skips_failed_sources_and_reports_errors(
     monkeypatch,
     raw_arbeitnow_job,
     raw_remotive_job,
+    raw_adzuna_job,
     remotive_fails,
     arbeitnow_fails,
+    adzuna_fails,
     expected,
 ):
     return_jobs = []
     raw_arbeitnow_job_dict = {**raw_arbeitnow_job, "slug": "job-10"}
     raw_remotive_job_dict = {**raw_remotive_job, "id": 11}
-    if remotive_fails:
-        remotive_mock = Mock(
-            side_effect=requests.exceptions.RequestException("timeout")
-        )
-    else:
-        remotive_mock = Mock()
-        remotive_mock.return_value = [raw_remotive_job, raw_remotive_job_dict]
-        return_jobs.extend(
-            [
-                normalize_remotive_job(raw_remotive_job),
-                normalize_remotive_job(raw_remotive_job_dict),
-            ]
-        )
+    raw_adzuna_job_dict = {**raw_adzuna_job, "id": "12121221"}
     if arbeitnow_fails:
         arbeitnow_mock = Mock(
             side_effect=requests.exceptions.RequestException("timeout")
@@ -166,9 +201,51 @@ def test_fetch_all_jobs_skips_failed_sources_and_reports_errors(
                 normalize_arbeitnow_job(raw_arbeitnow_job_dict),
             ]
         )
+    if remotive_fails:
+        remotive_mock = Mock(
+            side_effect=requests.exceptions.RequestException("timeout")
+        )
+    else:
+        remotive_mock = Mock()
+        remotive_mock.return_value = [raw_remotive_job, raw_remotive_job_dict]
+        return_jobs.extend(
+            [
+                normalize_remotive_job(raw_remotive_job),
+                normalize_remotive_job(raw_remotive_job_dict),
+            ]
+        )
+    if adzuna_fails:
+        adzuna_mock = Mock(side_effect=requests.exceptions.RequestException("timeout"))
+    else:
+        adzuna_mock = Mock()
+        adzuna_mock.return_value = [raw_adzuna_job, raw_adzuna_job_dict]
+        return_jobs.extend(
+            [
+                normalize_adzuna_job(raw_adzuna_job),
+                normalize_adzuna_job(raw_adzuna_job_dict),
+            ]
+        )
 
     monkeypatch.setattr("api.fetch_remotive_jobs", remotive_mock)
     monkeypatch.setattr("api.fetch_arbeitnow_jobs", arbeitnow_mock)
+    monkeypatch.setattr("api.fetch_adzuna_jobs", adzuna_mock)
     result = fetch_all_jobs()
 
     assert result == (expected, return_jobs)
+
+
+@pytest.mark.parametrize(
+    "keyword, expected",
+    [
+        ["python", "&what=python"],
+        [None, ""],
+    ],
+)
+def test_fetch_adzuna_jobs_adds_keyword_to_url(monkeypatch, keyword, expected):
+
+    adzuna_mock = Mock()
+    adzuna_mock.return_value = FakeResponse(data={"results": []}, status_code=200)
+    monkeypatch.setattr("requests.get", adzuna_mock)
+    fetch_adzuna_jobs(keyword)
+
+    adzuna_mock.assert_called_once_with(f"{ADZUNA_URL}{expected}", timeout=5)

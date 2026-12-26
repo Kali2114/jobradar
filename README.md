@@ -1,10 +1,11 @@
 # jobradar
 
-A command-line tool that fetches job offers from several job-board APIs ([Arbeitnow](https://www.arbeitnow.com/) and [Remotive](https://remotive.com/)), normalizes them to one common format, stores them in a local SQLite database and lets you search them and see what's new since the last run.
+A command-line tool that fetches job offers from several job-board APIs ([Arbeitnow](https://www.arbeitnow.com/), [Remotive](https://remotive.com/) and [Adzuna](https://www.adzuna.pl/), which has offers from Poland), normalizes them to one common format, stores them in a local SQLite database and lets you search them and see what's new since the last run.
 
 ## Features
 
 - **fetch**: download the current job offers from all sources and save them to the database (duplicates are skipped per source). If one source is down, the offers from the others are still saved and a `WARNING` line tells you which source failed and why; `fetch` stops with an error only when every source fails
+  - `--keyword`: search Adzuna for this word (Arbeitnow and Remotive ignore it); Adzuna returns up to 20 offers per fetch
 - **list**: show the saved offers
   - `--keyword`: filter by a word in the job title (case-insensitive)
   - `--new`: show only the offers added by the latest `fetch`
@@ -13,7 +14,7 @@ A command-line tool that fetches job offers from several job-board APIs ([Arbeit
 ## Requirements
 
 - Python 3.12+
-- No API key needed
+- A free [Adzuna API](https://developer.adzuna.com/) account (Arbeitnow and Remotive need no key)
 
 ## Installation
 
@@ -25,10 +26,18 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+Create a `.env` file in the project folder with your Adzuna keys (it is in `.gitignore`, never commit it):
+
+```
+API_ID=your_adzuna_app_id
+API_KEY=your_adzuna_app_key
+```
+
 ## Usage
 
 ```bash
 python main.py fetch                        # fetch and save new offers
+python main.py fetch --keyword python       # Adzuna offers only for "python"
 python main.py list                         # list all saved offers
 python main.py list --keyword python        # only offers with "python" in the title
 python main.py list --new                   # only offers from the latest fetch
@@ -68,15 +77,15 @@ Every job board returns offers in its own shape (`company_name` vs `company`, a 
 - a **fetch** function that downloads the raw list of offers,
 - a **normalize** function that turns one raw offer into the common format:
 
-| field | type | Arbeitnow | Remotive |
-|---|---|---|---|
-| `external_id` | str | `slug` | `id` (converted to text) |
-| `title` | str | `title` | `title` |
-| `company` | str | `company_name` | `company_name` |
-| `location` | str | `location` | `candidate_required_location` |
-| `remote` | bool | `remote` | always `True` |
-| `url` | str | `url` | `url` |
-| `source` | str | `"arbeitnow"` | `"remotive"` |
+| field | type | Arbeitnow | Remotive | Adzuna |
+|---|---|---|---|---|
+| `external_id` | str | `slug` | `id` (converted to text) | `id` |
+| `title` | str | `title` | `title` | `title` |
+| `company` | str | `company_name` | `company_name` | `company.display_name` |
+| `location` | str | `location` | `candidate_required_location` | `location.display_name` |
+| `remote` | bool | `remote` | always `True` | always `False` (Adzuna has no remote flag) |
+| `url` | str | `url` | `url` | `redirect_url` |
+| `source` | str | `"arbeitnow"` | `"remotive"` | `"adzuna"` |
 
 `fetch_all_jobs()` collects offers from every source and returns a pair `(errors, jobs)`: a list of messages for the sources that failed, and the normalized offers from the ones that worked. A failing source (network error, bad HTTP status, unexpected response shape) does not stop the others, and the rest of the app only ever sees the common format. The database treats the pair `(external_id, source)` as unique, so two boards can use the same id without clashing.
 
@@ -99,7 +108,7 @@ Run the tests:
 pytest
 ```
 
-The test suite (51 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
+The test suite (59 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
 
 On every commit, pre-commit runs **black** (formatting) and **ruff** (linting, import sorting). To check the whole project by hand:
 
@@ -119,6 +128,7 @@ pre-commit run --all-files
 ## Built with
 
 - [requests](https://requests.readthedocs.io/): HTTP requests
+- [python-dotenv](https://pypi.org/project/python-dotenv/): loading API keys from `.env`
 - `sqlite3`: built-in database
 - `argparse`: built-in command-line parsing
 - [pytest](https://docs.pytest.org/): tests, with `unittest.mock` for mocking
@@ -130,4 +140,5 @@ pre-commit run --all-files
 - `stats --limit N`
 - fetching more pages from the API
 - more job boards (RemoteOK, Himalayas, Jobicy)
+- detect remote offers from Adzuna (title/description)
 - REST API with FastAPI
