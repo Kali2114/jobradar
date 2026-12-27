@@ -8,11 +8,13 @@ from api import (
     fetch_adzuna_jobs,
     fetch_all_jobs,
     fetch_arbeitnow_jobs,
+    fetch_himalayas_jobs,
     fetch_jobicy_jobs,
     fetch_remoteok_jobs,
     fetch_remotive_jobs,
     normalize_adzuna_job,
     normalize_arbeitnow_job,
+    normalize_himalayas_job,
     normalize_jobicy_job,
     normalize_remoteok_job,
     normalize_remotive_job,
@@ -40,6 +42,7 @@ class FakeResponse:
         (fetch_adzuna_jobs, "results"),
         (fetch_jobicy_jobs, "jobs"),
         (fetch_remoteok_jobs, "unused"),
+        (fetch_himalayas_jobs, "jobs"),
     ],
 )
 @pytest.mark.parametrize("status_code", (400, 429, 504))
@@ -63,6 +66,7 @@ def test_fetch_jobs_raises_error_when_status_code_400_or_more(
         fetch_adzuna_jobs,
         fetch_jobicy_jobs,
         fetch_remoteok_jobs,
+        fetch_himalayas_jobs,
     ],
 )
 def test_fetch_jobs_raises_key_error_when_response_has_unexpected_shape(
@@ -118,6 +122,14 @@ def test_normalize_remoteok_returns_common_format(
     assert normalized_job == normalized_remoteok_job
 
 
+def test_normalize_himalayas_returns_common_format(
+    raw_himalayas_job, normalized_himalayas_job
+):
+    normalized_job = normalize_himalayas_job(raw_himalayas_job)
+
+    assert normalized_job == normalized_himalayas_job
+
+
 def test_fetch_all_jobs_returns_normalized_jobs(
     monkeypatch,
     raw_arbeitnow_job,
@@ -130,6 +142,8 @@ def test_fetch_all_jobs_returns_normalized_jobs(
     normalized_jobicy_job,
     raw_remoteok_job,
     normalized_remoteok_job,
+    raw_himalayas_job,
+    normalized_himalayas_job,
 ):
     raw_arbeitnow_job_dict = {**raw_arbeitnow_job, "slug": "job-10"}
     jobs_list = [raw_arbeitnow_job, raw_arbeitnow_job_dict]
@@ -138,11 +152,13 @@ def test_fetch_all_jobs_returns_normalized_jobs(
     mock_fetch_adzuna_jobs = Mock(return_value=[raw_adzuna_job])
     mock_fetch_jobicy_jobs = Mock(return_value=[raw_jobicy_job])
     mock_fetch_remoteok_jobs = Mock(return_value=[raw_remoteok_job])
+    mock_fetch_himalayas_jobs = Mock(return_value=[raw_himalayas_job])
     monkeypatch.setattr("api.fetch_arbeitnow_jobs", mock_fetch_arbeitnow_jobs)
     monkeypatch.setattr("api.fetch_remotive_jobs", mock_fetch_remotive_jobs)
     monkeypatch.setattr("api.fetch_adzuna_jobs", mock_fetch_adzuna_jobs)
     monkeypatch.setattr("api.fetch_jobicy_jobs", mock_fetch_jobicy_jobs)
     monkeypatch.setattr("api.fetch_remoteok_jobs", mock_fetch_remoteok_jobs)
+    monkeypatch.setattr("api.fetch_himalayas_jobs", mock_fetch_himalayas_jobs)
     result = fetch_all_jobs("python")
     mock_fetch_adzuna_jobs.assert_called_once_with(keyword="python")
     expected = (
@@ -154,6 +170,7 @@ def test_fetch_all_jobs_returns_normalized_jobs(
             normalized_adzuna_job,
             normalized_jobicy_job,
             normalized_remoteok_job,
+            normalized_himalayas_job,
         ],
     )
     assert result == expected
@@ -166,6 +183,7 @@ def test_fetch_all_jobs_returns_normalized_jobs(
         (fetch_remotive_jobs, "jobs"),
         (fetch_adzuna_jobs, "results"),
         (fetch_jobicy_jobs, "jobs"),
+        (fetch_himalayas_jobs, "jobs"),
     ],
 )
 def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
@@ -181,7 +199,7 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
 
 
 @pytest.mark.parametrize(
-    "arbeitnow_fails, remotive_fails, adzuna_fails, jobicy_fails, remoteok_fails, expected",
+    "arbeitnow_fails, remotive_fails, adzuna_fails, jobicy_fails, remoteok_fails, himalayas_fails, expected",
     [
         [
             True,
@@ -189,6 +207,23 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             True,
             True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            True,
+            True,
+            True,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with remotive jobs",
@@ -203,6 +238,22 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             True,
             False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            True,
+            True,
+            False,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with remotive jobs",
@@ -216,6 +267,22 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             False,
             True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            True,
+            False,
+            True,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with remotive jobs",
@@ -229,6 +296,21 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             False,
             False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            True,
+            False,
+            False,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with remotive jobs",
@@ -241,6 +323,22 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             True,
             True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            False,
+            True,
+            True,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with remotive jobs",
@@ -254,6 +352,21 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             True,
             False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            False,
+            True,
+            False,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with remotive jobs",
@@ -266,6 +379,21 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             False,
             True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            False,
+            False,
+            True,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with remotive jobs",
@@ -278,6 +406,20 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             False,
             False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            False,
+            False,
+            False,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with remotive jobs",
@@ -289,6 +431,22 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             True,
             True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            True,
+            True,
+            True,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with adzuna jobs",
@@ -302,6 +460,21 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             True,
             False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            True,
+            True,
+            False,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with adzuna jobs",
@@ -314,6 +487,21 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             False,
             True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            True,
+            False,
+            True,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with adzuna jobs",
@@ -326,6 +514,20 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             False,
             False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            True,
+            False,
+            False,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with adzuna jobs",
@@ -337,6 +539,21 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             True,
             True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            False,
+            True,
+            True,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with jobicy jobs",
@@ -349,6 +566,20 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             True,
             False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            False,
+            True,
+            False,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with jobicy jobs",
@@ -360,6 +591,20 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             False,
             True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            False,
+            False,
+            True,
+            False,
             [
                 "RequestException: Error with arbeitnow jobs",
                 "RequestException: Error with remoteok jobs",
@@ -371,7 +616,22 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             False,
             False,
-            ["RequestException: Error with arbeitnow jobs"],
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            False,
+            False,
+            False,
+            False,
+            [
+                "RequestException: Error with arbeitnow jobs",
+            ],
         ],
         [
             False,
@@ -379,6 +639,22 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             True,
             True,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            True,
+            True,
+            True,
+            False,
             [
                 "RequestException: Error with remotive jobs",
                 "RequestException: Error with adzuna jobs",
@@ -392,6 +668,21 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             True,
             False,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            True,
+            True,
+            False,
+            False,
             [
                 "RequestException: Error with remotive jobs",
                 "RequestException: Error with adzuna jobs",
@@ -404,6 +695,21 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             False,
             True,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            True,
+            False,
+            True,
+            False,
             [
                 "RequestException: Error with remotive jobs",
                 "RequestException: Error with adzuna jobs",
@@ -416,6 +722,20 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             False,
             False,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            True,
+            False,
+            False,
+            False,
             [
                 "RequestException: Error with remotive jobs",
                 "RequestException: Error with adzuna jobs",
@@ -427,6 +747,21 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             True,
             True,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            False,
+            True,
+            True,
+            False,
             [
                 "RequestException: Error with remotive jobs",
                 "RequestException: Error with jobicy jobs",
@@ -439,6 +774,20 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             True,
             False,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            False,
+            True,
+            False,
+            False,
             [
                 "RequestException: Error with remotive jobs",
                 "RequestException: Error with jobicy jobs",
@@ -450,6 +799,20 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             False,
             True,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            False,
+            False,
+            True,
+            False,
             [
                 "RequestException: Error with remotive jobs",
                 "RequestException: Error with remoteok jobs",
@@ -461,7 +824,22 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             False,
             False,
-            ["RequestException: Error with remotive jobs"],
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            False,
+            False,
+            False,
+            False,
+            [
+                "RequestException: Error with remotive jobs",
+            ],
         ],
         [
             False,
@@ -469,6 +847,21 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             True,
             True,
+            True,
+            [
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            True,
+            True,
+            True,
+            False,
             [
                 "RequestException: Error with adzuna jobs",
                 "RequestException: Error with jobicy jobs",
@@ -481,6 +874,20 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             True,
             False,
+            True,
+            [
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            True,
+            True,
+            False,
+            False,
             [
                 "RequestException: Error with adzuna jobs",
                 "RequestException: Error with jobicy jobs",
@@ -492,6 +899,20 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             False,
             True,
+            True,
+            [
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            True,
+            False,
+            True,
+            False,
             [
                 "RequestException: Error with adzuna jobs",
                 "RequestException: Error with remoteok jobs",
@@ -503,7 +924,22 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             True,
             False,
             False,
-            ["RequestException: Error with adzuna jobs"],
+            True,
+            [
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            True,
+            False,
+            False,
+            False,
+            [
+                "RequestException: Error with adzuna jobs",
+            ],
         ],
         [
             False,
@@ -511,6 +947,20 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             True,
             True,
+            True,
+            [
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            False,
+            True,
+            True,
+            False,
             [
                 "RequestException: Error with jobicy jobs",
                 "RequestException: Error with remoteok jobs",
@@ -522,7 +972,22 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             True,
             False,
-            ["RequestException: Error with jobicy jobs"],
+            True,
+            [
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            False,
+            True,
+            False,
+            False,
+            [
+                "RequestException: Error with jobicy jobs",
+            ],
         ],
         [
             False,
@@ -530,7 +995,33 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
             False,
             False,
             True,
-            ["RequestException: Error with remoteok jobs"],
+            True,
+            [
+                "RequestException: Error with remoteok jobs",
+                "RequestException: Error with himalayas jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            False,
+            False,
+            True,
+            False,
+            [
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            False,
+            False,
+            False,
+            True,
+            [
+                "RequestException: Error with himalayas jobs",
+            ],
         ],
     ],
 )
@@ -541,11 +1032,13 @@ def test_fetch_all_jobs_skips_failed_sources_and_reports_errors(
     raw_adzuna_job,
     raw_jobicy_job,
     raw_remoteok_job,
+    raw_himalayas_job,
     remotive_fails,
     arbeitnow_fails,
     adzuna_fails,
     jobicy_fails,
     remoteok_fails,
+    himalayas_fails,
     expected,
 ):
     return_jobs = []
@@ -554,6 +1047,7 @@ def test_fetch_all_jobs_skips_failed_sources_and_reports_errors(
     raw_adzuna_job_dict = {**raw_adzuna_job, "id": "12121221"}
     raw_jobicy_job_dict = {**raw_jobicy_job, "id": 23423}
     raw_remoteok_job_dict = {**raw_remoteok_job, "id": "123123455"}
+    raw_himalayas_job_dict = {**raw_himalayas_job, "guid": "test-hima"}
     if arbeitnow_fails:
         arbeitnow_mock = Mock(
             side_effect=requests.exceptions.RequestException("timeout")
@@ -615,11 +1109,25 @@ def test_fetch_all_jobs_skips_failed_sources_and_reports_errors(
                 normalize_remoteok_job(raw_remoteok_job_dict),
             ]
         )
+    if himalayas_fails:
+        himalayas_mock = Mock(
+            side_effect=requests.exceptions.RequestException("timeout")
+        )
+    else:
+        himalayas_mock = Mock()
+        himalayas_mock.return_value = [raw_himalayas_job, raw_himalayas_job_dict]
+        return_jobs.extend(
+            [
+                normalize_himalayas_job(raw_himalayas_job),
+                normalize_himalayas_job(raw_himalayas_job_dict),
+            ]
+        )
     monkeypatch.setattr("api.fetch_remotive_jobs", remotive_mock)
     monkeypatch.setattr("api.fetch_arbeitnow_jobs", arbeitnow_mock)
     monkeypatch.setattr("api.fetch_adzuna_jobs", adzuna_mock)
     monkeypatch.setattr("api.fetch_jobicy_jobs", jobicy_mock)
     monkeypatch.setattr("api.fetch_remoteok_jobs", remoteok_mock)
+    monkeypatch.setattr("api.fetch_himalayas_jobs", himalayas_mock)
     result = fetch_all_jobs()
 
     assert result == (expected, return_jobs)

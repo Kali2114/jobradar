@@ -13,6 +13,7 @@ REMOTIVE_URL = "https://remotive.com/api/remote-jobs"
 ADZUNA_URL = f"https://api.adzuna.com/v1/api/jobs/pl/search/1?app_id={api_id}&app_key={api_key}&results_per_page=20"
 JOBICY_URL = "https://jobicy.com/api/jobs?order=newest"
 REMOTEOK_URL = "https://remoteok.com/api"
+HIMALAYAS_URL = "https://himalayas.app/jobs/api?limit=20"
 
 
 def _fetch_jobs(url, key):
@@ -35,6 +36,10 @@ def fetch_arbeitnow_jobs():
 
 def fetch_remotive_jobs():
     return _fetch_jobs(REMOTIVE_URL, "jobs")
+
+
+def fetch_himalayas_jobs():
+    return _fetch_jobs(HIMALAYAS_URL, "jobs")
 
 
 def fetch_adzuna_jobs(keyword=None):
@@ -109,6 +114,18 @@ def normalize_remoteok_job(raw_job):
     }
 
 
+def normalize_himalayas_job(raw_job):
+    return {
+        "external_id": raw_job["guid"],
+        "company": raw_job["companyName"],
+        "title": raw_job["title"],
+        "remote": True,
+        "url": raw_job["applicationLink"],
+        "location": ", ".join(raw_job["locationRestrictions"]),
+        "source": "himalayas",
+    }
+
+
 def _safe_fetch_jobs(fetch, normalize, source):
     errors = []
     try:
@@ -129,6 +146,7 @@ def fetch_all_jobs(keyword=None):
         (fetch_adzuna_with_keyword, normalize_adzuna_job, "adzuna"),
         (fetch_jobicy_jobs, normalize_jobicy_job, "jobicy"),
         (fetch_remoteok_jobs, normalize_remoteok_job, "remoteok"),
+        (fetch_himalayas_jobs, normalize_himalayas_job, "himalayas"),
     ]
     errors, jobs = [], []
     for fetch, normalize, source in sources:

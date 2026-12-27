@@ -1,6 +1,6 @@
 # jobradar
 
-A command-line tool that fetches job offers from several job-board APIs ([Arbeitnow](https://www.arbeitnow.com/), [Remotive](https://remotive.com/), [Jobicy](https://jobicy.com/), [Remote OK](https://remoteok.com/) and [Adzuna](https://www.adzuna.pl/), which has offers from Poland), normalizes them to one common format, stores them in a local SQLite database and lets you search them and see what's new since the last run.
+A command-line tool that fetches job offers from several job-board APIs ([Arbeitnow](https://www.arbeitnow.com/), [Remotive](https://remotive.com/), [Jobicy](https://jobicy.com/), [Remote OK](https://remoteok.com/), [Himalayas](https://himalayas.app/) and [Adzuna](https://www.adzuna.pl/), which has offers from Poland), normalizes them to one common format, stores them in a local SQLite database and lets you search them and see what's new since the last run.
 
 ## Features
 
@@ -77,21 +77,21 @@ Every job board returns offers in its own shape (`company_name` vs `company`, a 
 - a **fetch** function that downloads the raw list of offers,
 - a **normalize** function that turns one raw offer into the common format:
 
-| field | type | Arbeitnow | Remotive | Adzuna | Jobicy | Remote OK |
-|---|---|---|---|---|---|---|
-| `external_id` | str | `slug` | `id` (converted to text) | `id` | `id` (converted to text) | `id` |
-| `title` | str | `title` | `title` | `title` | `jobTitle` | `position` |
-| `company` | str | `company_name` | `company_name` | `company.display_name` | `companyName` | `company` |
-| `location` | str | `location` | `candidate_required_location` | `location.display_name` | `jobGeo` | `location` (can be empty) |
-| `remote` | bool | `remote` | always `True` | always `False` (Adzuna has no remote flag) | always `True` | always `True` |
-| `url` | str | `url` | `url` | `redirect_url` | `url` | `url` |
-| `source` | str | `"arbeitnow"` | `"remotive"` | `"adzuna"` | `"jobicy"` | `"remoteok"` |
+| field | type | Arbeitnow | Remotive | Adzuna | Jobicy | Remote OK | Himalayas |
+|---|---|---|---|---|---|---|---|
+| `external_id` | str | `slug` | `id` (converted to text) | `id` | `id` (converted to text) | `id` | `guid` (link to the offer) |
+| `title` | str | `title` | `title` | `title` | `jobTitle` | `position` | `title` |
+| `company` | str | `company_name` | `company_name` | `company.display_name` | `companyName` | `company` | `companyName` |
+| `location` | str | `location` | `candidate_required_location` | `location.display_name` | `jobGeo` | `location` (can be empty) | `locationRestrictions` joined with `", "` (can be empty) |
+| `remote` | bool | `remote` | always `True` | always `False` (Adzuna has no remote flag) | always `True` | always `True` | always `True` |
+| `url` | str | `url` | `url` | `redirect_url` | `url` | `url` | `applicationLink` |
+| `source` | str | `"arbeitnow"` | `"remotive"` | `"adzuna"` | `"jobicy"` | `"remoteok"` | `"himalayas"` |
 
 `fetch_all_jobs()` collects offers from every source and returns a pair `(errors, jobs)`: a list of messages for the sources that failed, and the normalized offers from the ones that worked. A failing source (network error, bad HTTP status, unexpected response shape) does not stop the others, and the rest of the app only ever sees the common format. The database treats the pair `(external_id, source)` as unique, so two boards can use the same id without clashing.
 
 The boards are listed in `fetch_all_jobs()` as a `sources` list of `(fetch, normalize, name)` tuples. A loop sends each one through the `_safe_fetch_jobs()` helper, which fetches, normalizes and catches errors for one board, and collects the results. Adding a new job board means writing one fetch function and one normalizer, and adding one entry to `sources`.
 
-Jobicy listings are credited to [Jobicy](https://jobicy.com/): every offer keeps `source` `"jobicy"` and its original Jobicy URL, as their API terms ask. The same goes for Remote OK: offers keep `source` `"remoteok"` and link back to the offer page on Remote OK.
+Jobicy listings are credited to [Jobicy](https://jobicy.com/): every offer keeps `source` `"jobicy"` and its original Jobicy URL, as their API terms ask. The same goes for Remote OK: offers keep `source` `"remoteok"` and link back to the offer page on Remote OK. Himalayas offers keep `source` `"himalayas"` and use the `applicationLink` the API provides, which leads to the offer page on [Himalayas](https://himalayas.app/), as their API terms ask. For now only the first page (20 newest offers) is fetched from Himalayas.
 
 Remote OK is the one source that does not fit the shared fetch helper: its API returns a plain list instead of an object with a key, and the first element is a legal notice, not an offer. `fetch_remoteok_jobs()` has its own small fetch that drops that first element.
 
@@ -112,7 +112,7 @@ Run the tests:
 pytest
 ```
 
-The test suite (99 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
+The test suite (137 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
 
 On every commit, pre-commit runs **black** (formatting) and **ruff** (linting, import sorting). To check the whole project by hand:
 
@@ -142,7 +142,7 @@ pre-commit run --all-files
 
 - tests for argument parsing in `main()`
 - `stats --limit N`
-- fetching more pages from the API
-- more job boards (Himalayas, The Muse, We Work Remotely)
+- fetching more pages from the API (cursor pagination for Himalayas)
+- more job boards (The Muse, We Work Remotely)
 - detect remote offers from Adzuna (title/description)
 - REST API with FastAPI
