@@ -12,12 +12,20 @@ ARBEITNOW_URL = "https://www.arbeitnow.com/api/job-board-api"
 REMOTIVE_URL = "https://remotive.com/api/remote-jobs"
 ADZUNA_URL = f"https://api.adzuna.com/v1/api/jobs/pl/search/1?app_id={api_id}&app_key={api_key}&results_per_page=20"
 JOBICY_URL = "https://jobicy.com/api/jobs?order=newest"
+REMOTEOK_URL = "https://remoteok.com/api"
 
 
 def _fetch_jobs(url, key):
     response = requests.get(url, timeout=5)
     response.raise_for_status()
     jobs = response.json()[key]
+    return jobs
+
+
+def fetch_remoteok_jobs():
+    response = requests.get(REMOTEOK_URL, timeout=5)
+    response.raise_for_status()
+    jobs = response.json()[1:]
     return jobs
 
 
@@ -89,6 +97,18 @@ def normalize_jobicy_job(raw_job):
     }
 
 
+def normalize_remoteok_job(raw_job):
+    return {
+        "external_id": raw_job["id"],
+        "company": raw_job["company"],
+        "title": raw_job["position"],
+        "remote": True,
+        "url": raw_job["url"],
+        "location": raw_job["location"],
+        "source": "remoteok",
+    }
+
+
 def _safe_fetch_jobs(fetch, normalize, source):
     errors = []
     try:
@@ -116,7 +136,17 @@ def fetch_all_jobs(keyword=None):
     adzuna_errors, adzuna_jobs = _safe_fetch_jobs(
         fetch_adzuna_with_keyword, normalize_adzuna_job, source="adzuna"
     )
+    remoteok_errors, remoteok_jobs = _safe_fetch_jobs(
+        fetch_remoteok_jobs, normalize_remoteok_job, source="remoteok"
+    )
+
     return (
-        [*arbeitnow_errors, *remotive_errors, *adzuna_errors, *jobicy_errors],
-        [*arbeitnow_jobs, *remotive_jobs, *adzuna_jobs, *jobicy_jobs],
+        [
+            *arbeitnow_errors,
+            *remotive_errors,
+            *adzuna_errors,
+            *jobicy_errors,
+            *remoteok_errors,
+        ],
+        [*arbeitnow_jobs, *remotive_jobs, *adzuna_jobs, *jobicy_jobs, *remoteok_jobs],
     )

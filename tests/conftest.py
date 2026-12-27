@@ -139,3 +139,29 @@ def normalized_jobicy_job():
         "location": "Poland",
         "source": "jobicy",
     }
+
+
+@pytest.fixture
+def raw_remoteok_job():
+    return {
+        "id": "43242",
+        "url": "https://example.com",
+        "company": "Company",
+        "position": "job2",
+        "location": "Europe",
+        "tags": ["elevator", "picasso"],
+        "slug": "tech-lead-company",
+    }
+
+
+@pytest.fixture
+def normalized_remoteok_job():
+    return {
+        "external_id": "43242",
+        "company": "Company",
+        "title": "job2",
+        "remote": True,
+        "url": "https://example.com",
+        "location": "Europe",
+        "source": "remoteok",
+    }

@@ -1,11 +1,11 @@
 # jobradar
 
-A command-line tool that fetches job offers from several job-board APIs ([Arbeitnow](https://www.arbeitnow.com/), [Remotive](https://remotive.com/), [Jobicy](https://jobicy.com/) and [Adzuna](https://www.adzuna.pl/), which has offers from Poland), normalizes them to one common format, stores them in a local SQLite database and lets you search them and see what's new since the last run.
+A command-line tool that fetches job offers from several job-board APIs ([Arbeitnow](https://www.arbeitnow.com/), [Remotive](https://remotive.com/), [Jobicy](https://jobicy.com/), [Remote OK](https://remoteok.com/) and [Adzuna](https://www.adzuna.pl/), which has offers from Poland), normalizes them to one common format, stores them in a local SQLite database and lets you search them and see what's new since the last run.
 
 ## Features
 
 - **fetch**: download the current job offers from all sources and save them to the database (duplicates are skipped per source). If one source is down, the offers from the others are still saved and a `WARNING` line tells you which source failed and the type of error (never the request URL, so API keys do not leak into the output); `fetch` stops with an error only when every source fails
-  - `--keyword`: search Adzuna for this word (Arbeitnow, Remotive and Jobicy ignore it); Adzuna returns up to 20 offers per fetch
+  - `--keyword`: search Adzuna for this word (the other sources ignore it); Adzuna returns up to 20 offers per fetch
 - **list**: show the saved offers
   - `--keyword`: filter by a word in the job title (case-insensitive)
   - `--new`: show only the offers added by the latest `fetch`
@@ -14,7 +14,7 @@ A command-line tool that fetches job offers from several job-board APIs ([Arbeit
 ## Requirements
 
 - Python 3.12+
-- A free [Adzuna API](https://developer.adzuna.com/) account (Arbeitnow, Remotive and Jobicy need no key)
+- A free [Adzuna API](https://developer.adzuna.com/) account (the other sources need no key)
 
 ## Installation
 
@@ -77,21 +77,23 @@ Every job board returns offers in its own shape (`company_name` vs `company`, a 
 - a **fetch** function that downloads the raw list of offers,
 - a **normalize** function that turns one raw offer into the common format:
 
-| field | type | Arbeitnow | Remotive | Adzuna | Jobicy |
-|---|---|---|---|---|---|
-| `external_id` | str | `slug` | `id` (converted to text) | `id` | `id` (converted to text) |
-| `title` | str | `title` | `title` | `title` | `jobTitle` |
-| `company` | str | `company_name` | `company_name` | `company.display_name` | `companyName` |
-| `location` | str | `location` | `candidate_required_location` | `location.display_name` | `jobGeo` |
-| `remote` | bool | `remote` | always `True` | always `False` (Adzuna has no remote flag) | always `True` |
-| `url` | str | `url` | `url` | `redirect_url` | `url` |
-| `source` | str | `"arbeitnow"` | `"remotive"` | `"adzuna"` | `"jobicy"` |
+| field | type | Arbeitnow | Remotive | Adzuna | Jobicy | Remote OK |
+|---|---|---|---|---|---|---|
+| `external_id` | str | `slug` | `id` (converted to text) | `id` | `id` (converted to text) | `id` |
+| `title` | str | `title` | `title` | `title` | `jobTitle` | `position` |
+| `company` | str | `company_name` | `company_name` | `company.display_name` | `companyName` | `company` |
+| `location` | str | `location` | `candidate_required_location` | `location.display_name` | `jobGeo` | `location` (can be empty) |
+| `remote` | bool | `remote` | always `True` | always `False` (Adzuna has no remote flag) | always `True` | always `True` |
+| `url` | str | `url` | `url` | `redirect_url` | `url` | `url` |
+| `source` | str | `"arbeitnow"` | `"remotive"` | `"adzuna"` | `"jobicy"` | `"remoteok"` |
 
 `fetch_all_jobs()` collects offers from every source and returns a pair `(errors, jobs)`: a list of messages for the sources that failed, and the normalized offers from the ones that worked. A failing source (network error, bad HTTP status, unexpected response shape) does not stop the others, and the rest of the app only ever sees the common format. The database treats the pair `(external_id, source)` as unique, so two boards can use the same id without clashing.
 
 Each source goes through the `_safe_fetch_jobs()` helper, which fetches, normalizes and catches errors for one board. Adding a new job board means adding one fetch function, one normalizer and one `_safe_fetch_jobs()` call in `fetch_all_jobs()`.
 
-Jobicy listings are credited to [Jobicy](https://jobicy.com/): every offer keeps `source` `"jobicy"` and its original Jobicy URL, as their API terms ask.
+Jobicy listings are credited to [Jobicy](https://jobicy.com/): every offer keeps `source` `"jobicy"` and its original Jobicy URL, as their API terms ask. The same goes for Remote OK: offers keep `source` `"remoteok"` and link back to the offer page on Remote OK.
+
+Remote OK is the one source that does not fit the shared fetch helper: its API returns a plain list instead of an object with a key, and the first element is a legal notice, not an offer. `fetch_remoteok_jobs()` has its own small fetch that drops that first element.
 
 > If you have a `jobs.db` from an older version, delete it before the first `fetch`: the table schema changed (`slug` became `external_id`, and a `source` column was added).
 
@@ -110,7 +112,7 @@ Run the tests:
 pytest
 ```
 
-The test suite (77 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
+The test suite (99 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
 
 On every commit, pre-commit runs **black** (formatting) and **ruff** (linting, import sorting). To check the whole project by hand:
 
@@ -141,6 +143,6 @@ pre-commit run --all-files
 - tests for argument parsing in `main()`
 - `stats --limit N`
 - fetching more pages from the API
-- more job boards (RemoteOK, Himalayas, The Muse, We Work Remotely)
+- more job boards (Himalayas, The Muse, We Work Remotely)
 - detect remote offers from Adzuna (title/description)
 - REST API with FastAPI
