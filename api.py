@@ -11,6 +11,7 @@ api_id = os.getenv("API_ID")
 ARBEITNOW_URL = "https://www.arbeitnow.com/api/job-board-api"
 REMOTIVE_URL = "https://remotive.com/api/remote-jobs"
 ADZUNA_URL = f"https://api.adzuna.com/v1/api/jobs/pl/search/1?app_id={api_id}&app_key={api_key}&results_per_page=20"
+JOBICY_URL = "https://jobicy.com/api/jobs?order=newest"
 
 
 def _fetch_jobs(url, key):
@@ -34,6 +35,10 @@ def fetch_adzuna_jobs(keyword=None):
     else:
         search = ""
     return _fetch_jobs(f"{ADZUNA_URL}{search}", "results")
+
+
+def fetch_jobicy_jobs():
+    return _fetch_jobs(JOBICY_URL, "jobs")
 
 
 def normalize_arbeitnow_job(raw_job):
@@ -72,6 +77,18 @@ def normalize_adzuna_job(raw_job):
     }
 
 
+def normalize_jobicy_job(raw_job):
+    return {
+        "external_id": str(raw_job["id"]),
+        "company": raw_job["companyName"],
+        "title": raw_job["jobTitle"],
+        "remote": True,
+        "url": raw_job["url"],
+        "location": raw_job["jobGeo"],
+        "source": "jobicy",
+    }
+
+
 def _safe_fetch_jobs(fetch, normalize, source):
     errors = []
     try:
@@ -89,6 +106,9 @@ def fetch_all_jobs(keyword=None):
     remotive_errors, remotive_jobs = _safe_fetch_jobs(
         fetch_remotive_jobs, normalize_remotive_job, source="remotive"
     )
+    jobicy_errors, jobicy_jobs = _safe_fetch_jobs(
+        fetch_jobicy_jobs, normalize_jobicy_job, source="jobicy"
+    )
 
     def fetch_adzuna_with_keyword():
         return fetch_adzuna_jobs(keyword=keyword)
@@ -97,6 +117,6 @@ def fetch_all_jobs(keyword=None):
         fetch_adzuna_with_keyword, normalize_adzuna_job, source="adzuna"
     )
     return (
-        [*arbeitnow_errors, *remotive_errors, *adzuna_errors],
-        [*arbeitnow_jobs, *remotive_jobs, *adzuna_jobs],
+        [*arbeitnow_errors, *remotive_errors, *adzuna_errors, *jobicy_errors],
+        [*arbeitnow_jobs, *remotive_jobs, *adzuna_jobs, *jobicy_jobs],
     )

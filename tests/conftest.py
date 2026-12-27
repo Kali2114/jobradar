@@ -113,3 +113,29 @@ def normalized_adzuna_job():
         "location": "Warszawa, Mazowieckie",
         "source": "adzuna",
     }
+
+
+@pytest.fixture
+def raw_jobicy_job():
+    return {
+        "id": 500,
+        "url": "https://example.com",
+        "companyName": "Company",
+        "jobTitle": "Job 1",
+        "jobGeo": "Poland",
+        "jobDescription": "Job 1, yea",
+        "jobSlug": "job-1",
+    }
+
+
+@pytest.fixture
+def normalized_jobicy_job():
+    return {
+        "external_id": "500",
+        "company": "Company",
+        "title": "Job 1",
+        "remote": True,
+        "url": "https://example.com",
+        "location": "Poland",
+        "source": "jobicy",
+    }
