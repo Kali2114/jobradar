@@ -159,6 +159,70 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
 @pytest.mark.parametrize(
     "arbeitnow_fails, remotive_fails, adzuna_fails, jobicy_fails, expected",
     [
+        [
+            True,
+            False,
+            False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            False,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            True,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            True,
+            True,
+            [
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [False, False, False, True, ["RequestException: Error with jobicy jobs"]],
         [True, False, False, False, ["RequestException: Error with arbeitnow jobs"]],
         [False, True, False, False, ["RequestException: Error with remotive jobs"]],
         [

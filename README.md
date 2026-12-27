@@ -110,7 +110,7 @@ Run the tests:
 pytest
 ```
 
-The test suite (70 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
+The test suite (77 tests) never touches the network or your real database: the API is replaced with mocks and every database test runs on a temporary SQLite file.
 
 On every commit, pre-commit runs **black** (formatting) and **ruff** (linting, import sorting). To check the whole project by hand:
 
