@@ -120,33 +120,19 @@ def _safe_fetch_jobs(fetch, normalize, source):
 
 
 def fetch_all_jobs(keyword=None):
-    arbeitnow_errors, arbeitnow_jobs = _safe_fetch_jobs(
-        fetch_arbeitnow_jobs, normalize_arbeitnow_job, source="arbeitnow"
-    )
-    remotive_errors, remotive_jobs = _safe_fetch_jobs(
-        fetch_remotive_jobs, normalize_remotive_job, source="remotive"
-    )
-    jobicy_errors, jobicy_jobs = _safe_fetch_jobs(
-        fetch_jobicy_jobs, normalize_jobicy_job, source="jobicy"
-    )
-
     def fetch_adzuna_with_keyword():
         return fetch_adzuna_jobs(keyword=keyword)
 
-    adzuna_errors, adzuna_jobs = _safe_fetch_jobs(
-        fetch_adzuna_with_keyword, normalize_adzuna_job, source="adzuna"
-    )
-    remoteok_errors, remoteok_jobs = _safe_fetch_jobs(
-        fetch_remoteok_jobs, normalize_remoteok_job, source="remoteok"
-    )
-
-    return (
-        [
-            *arbeitnow_errors,
-            *remotive_errors,
-            *adzuna_errors,
-            *jobicy_errors,
-            *remoteok_errors,
-        ],
-        [*arbeitnow_jobs, *remotive_jobs, *adzuna_jobs, *jobicy_jobs, *remoteok_jobs],
-    )
+    sources = [
+        (fetch_arbeitnow_jobs, normalize_arbeitnow_job, "arbeitnow"),
+        (fetch_remotive_jobs, normalize_remotive_job, "remotive"),
+        (fetch_adzuna_with_keyword, normalize_adzuna_job, "adzuna"),
+        (fetch_jobicy_jobs, normalize_jobicy_job, "jobicy"),
+        (fetch_remoteok_jobs, normalize_remoteok_job, "remoteok"),
+    ]
+    errors, jobs = [], []
+    for fetch, normalize, source in sources:
+        source_errors, source_jobs = _safe_fetch_jobs(fetch, normalize, source)
+        errors.extend(source_errors)
+        jobs.extend(source_jobs)
+    return errors, jobs

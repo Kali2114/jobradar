@@ -89,7 +89,7 @@ Every job board returns offers in its own shape (`company_name` vs `company`, a 
 
 `fetch_all_jobs()` collects offers from every source and returns a pair `(errors, jobs)`: a list of messages for the sources that failed, and the normalized offers from the ones that worked. A failing source (network error, bad HTTP status, unexpected response shape) does not stop the others, and the rest of the app only ever sees the common format. The database treats the pair `(external_id, source)` as unique, so two boards can use the same id without clashing.
 
-Each source goes through the `_safe_fetch_jobs()` helper, which fetches, normalizes and catches errors for one board. Adding a new job board means adding one fetch function, one normalizer and one `_safe_fetch_jobs()` call in `fetch_all_jobs()`.
+The boards are listed in `fetch_all_jobs()` as a `sources` list of `(fetch, normalize, name)` tuples. A loop sends each one through the `_safe_fetch_jobs()` helper, which fetches, normalizes and catches errors for one board, and collects the results. Adding a new job board means writing one fetch function and one normalizer, and adding one entry to `sources`.
 
 Jobicy listings are credited to [Jobicy](https://jobicy.com/): every offer keeps `source` `"jobicy"` and its original Jobicy URL, as their API terms ask. The same goes for Remote OK: offers keep `source` `"remoteok"` and link back to the offer page on Remote OK.
 
