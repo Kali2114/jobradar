@@ -9,10 +9,12 @@ from api import (
     fetch_all_jobs,
     fetch_arbeitnow_jobs,
     fetch_jobicy_jobs,
+    fetch_remoteok_jobs,
     fetch_remotive_jobs,
     normalize_adzuna_job,
     normalize_arbeitnow_job,
     normalize_jobicy_job,
+    normalize_remoteok_job,
     normalize_remotive_job,
 )
 
@@ -37,6 +39,7 @@ class FakeResponse:
         (fetch_remotive_jobs, "jobs"),
         (fetch_adzuna_jobs, "results"),
         (fetch_jobicy_jobs, "jobs"),
+        (fetch_remoteok_jobs, "unused"),
     ],
 )
 @pytest.mark.parametrize("status_code", (400, 429, 504))
@@ -54,9 +57,17 @@ def test_fetch_jobs_raises_error_when_status_code_400_or_more(
 
 @pytest.mark.parametrize(
     "fetch_func",
-    [fetch_arbeitnow_jobs, fetch_remotive_jobs, fetch_adzuna_jobs, fetch_jobicy_jobs],
+    [
+        fetch_arbeitnow_jobs,
+        fetch_remotive_jobs,
+        fetch_adzuna_jobs,
+        fetch_jobicy_jobs,
+        fetch_remoteok_jobs,
+    ],
 )
-def test_fetch_jobs_raises_key_error_when_no_jobs_key(monkeypatch, fetch_func):
+def test_fetch_jobs_raises_key_error_when_response_has_unexpected_shape(
+    monkeypatch, fetch_func
+):
 
     response = Mock()
     response.json.return_value = {"links": [], "meta": []}
@@ -75,6 +86,14 @@ def test_normalize_arbeitnow_job_returns_common_format(
     assert normalized_job == normalized_arbeitnow_job
 
 
+def test_normalize_remotive_job_returns_common_format(
+    raw_remotive_job, normalized_remotive_job
+):
+    normalized_job = normalize_remotive_job(raw_remotive_job)
+
+    assert normalized_job == normalized_remotive_job
+
+
 def test_normalize_adzuna_job_returns_common_format(
     raw_adzuna_job, normalized_adzuna_job
 ):
@@ -91,6 +110,14 @@ def test_normalize_jobicy_job_returns_common_format(
     assert normalized_job == normalized_jobicy_job
 
 
+def test_normalize_remoteok_returns_common_format(
+    raw_remoteok_job, normalized_remoteok_job
+):
+    normalized_job = normalize_remoteok_job(raw_remoteok_job)
+
+    assert normalized_job == normalized_remoteok_job
+
+
 def test_fetch_all_jobs_returns_normalized_jobs(
     monkeypatch,
     raw_arbeitnow_job,
@@ -101,6 +128,8 @@ def test_fetch_all_jobs_returns_normalized_jobs(
     normalized_adzuna_job,
     raw_jobicy_job,
     normalized_jobicy_job,
+    raw_remoteok_job,
+    normalized_remoteok_job,
 ):
     raw_arbeitnow_job_dict = {**raw_arbeitnow_job, "slug": "job-10"}
     jobs_list = [raw_arbeitnow_job, raw_arbeitnow_job_dict]
@@ -108,10 +137,12 @@ def test_fetch_all_jobs_returns_normalized_jobs(
     mock_fetch_remotive_jobs = Mock(return_value=[raw_remotive_job])
     mock_fetch_adzuna_jobs = Mock(return_value=[raw_adzuna_job])
     mock_fetch_jobicy_jobs = Mock(return_value=[raw_jobicy_job])
+    mock_fetch_remoteok_jobs = Mock(return_value=[raw_remoteok_job])
     monkeypatch.setattr("api.fetch_arbeitnow_jobs", mock_fetch_arbeitnow_jobs)
     monkeypatch.setattr("api.fetch_remotive_jobs", mock_fetch_remotive_jobs)
     monkeypatch.setattr("api.fetch_adzuna_jobs", mock_fetch_adzuna_jobs)
     monkeypatch.setattr("api.fetch_jobicy_jobs", mock_fetch_jobicy_jobs)
+    monkeypatch.setattr("api.fetch_remoteok_jobs", mock_fetch_remoteok_jobs)
     result = fetch_all_jobs("python")
     mock_fetch_adzuna_jobs.assert_called_once_with(keyword="python")
     expected = (
@@ -122,17 +153,10 @@ def test_fetch_all_jobs_returns_normalized_jobs(
             normalized_remotive_job,
             normalized_adzuna_job,
             normalized_jobicy_job,
+            normalized_remoteok_job,
         ],
     )
     assert result == expected
-
-
-def test_normalize_remotive_job_returns_common_format(
-    raw_remotive_job, normalized_remotive_job
-):
-    normalized_job = normalize_remotive_job(raw_remotive_job)
-
-    assert normalized_job == normalized_remotive_job
 
 
 @pytest.mark.parametrize(
@@ -157,117 +181,10 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
 
 
 @pytest.mark.parametrize(
-    "arbeitnow_fails, remotive_fails, adzuna_fails, jobicy_fails, expected",
+    "arbeitnow_fails, remotive_fails, adzuna_fails, jobicy_fails, remoteok_fails, expected",
     [
         [
             True,
-            False,
-            False,
-            True,
-            [
-                "RequestException: Error with arbeitnow jobs",
-                "RequestException: Error with jobicy jobs",
-            ],
-        ],
-        [
-            False,
-            True,
-            False,
-            True,
-            [
-                "RequestException: Error with remotive jobs",
-                "RequestException: Error with jobicy jobs",
-            ],
-        ],
-        [
-            True,
-            False,
-            True,
-            True,
-            [
-                "RequestException: Error with arbeitnow jobs",
-                "RequestException: Error with adzuna jobs",
-                "RequestException: Error with jobicy jobs",
-            ],
-        ],
-        [
-            False,
-            True,
-            True,
-            True,
-            [
-                "RequestException: Error with remotive jobs",
-                "RequestException: Error with adzuna jobs",
-                "RequestException: Error with jobicy jobs",
-            ],
-        ],
-        [
-            False,
-            False,
-            True,
-            True,
-            [
-                "RequestException: Error with adzuna jobs",
-                "RequestException: Error with jobicy jobs",
-            ],
-        ],
-        [
-            True,
-            True,
-            False,
-            True,
-            [
-                "RequestException: Error with arbeitnow jobs",
-                "RequestException: Error with remotive jobs",
-                "RequestException: Error with jobicy jobs",
-            ],
-        ],
-        [False, False, False, True, ["RequestException: Error with jobicy jobs"]],
-        [True, False, False, False, ["RequestException: Error with arbeitnow jobs"]],
-        [False, True, False, False, ["RequestException: Error with remotive jobs"]],
-        [
-            True,
-            False,
-            True,
-            False,
-            [
-                "RequestException: Error with arbeitnow jobs",
-                "RequestException: Error with adzuna jobs",
-            ],
-        ],
-        [
-            True,
-            True,
-            True,
-            False,
-            [
-                "RequestException: Error with arbeitnow jobs",
-                "RequestException: Error with remotive jobs",
-                "RequestException: Error with adzuna jobs",
-            ],
-        ],
-        [
-            False,
-            True,
-            True,
-            False,
-            [
-                "RequestException: Error with remotive jobs",
-                "RequestException: Error with adzuna jobs",
-            ],
-        ],
-        [False, False, True, False, ["RequestException: Error with adzuna jobs"]],
-        [
-            True,
-            True,
-            False,
-            False,
-            [
-                "RequestException: Error with arbeitnow jobs",
-                "RequestException: Error with remotive jobs",
-            ],
-        ],
-        [
             True,
             True,
             True,
@@ -277,7 +194,343 @@ def test_fetch_jobs_returns_jobs_list(monkeypatch, fetch_func, key):
                 "RequestException: Error with remotive jobs",
                 "RequestException: Error with adzuna jobs",
                 "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
             ],
+        ],
+        [
+            True,
+            True,
+            True,
+            True,
+            False,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            True,
+            False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            True,
+            False,
+            False,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            False,
+            True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            False,
+            True,
+            False,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            False,
+            False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            True,
+            True,
+            False,
+            False,
+            False,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remotive jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            True,
+            True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            True,
+            True,
+            False,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            True,
+            False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            True,
+            False,
+            False,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with adzuna jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            False,
+            True,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            False,
+            True,
+            False,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            False,
+            False,
+            True,
+            [
+                "RequestException: Error with arbeitnow jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            True,
+            False,
+            False,
+            False,
+            False,
+            ["RequestException: Error with arbeitnow jobs"],
+        ],
+        [
+            False,
+            True,
+            True,
+            True,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            True,
+            True,
+            False,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            True,
+            False,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            True,
+            False,
+            False,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with adzuna jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            False,
+            True,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            False,
+            True,
+            False,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            False,
+            False,
+            True,
+            [
+                "RequestException: Error with remotive jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            False,
+            True,
+            False,
+            False,
+            False,
+            ["RequestException: Error with remotive jobs"],
+        ],
+        [
+            False,
+            False,
+            True,
+            True,
+            True,
+            [
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            True,
+            True,
+            False,
+            [
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with jobicy jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            True,
+            False,
+            True,
+            [
+                "RequestException: Error with adzuna jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            True,
+            False,
+            False,
+            ["RequestException: Error with adzuna jobs"],
+        ],
+        [
+            False,
+            False,
+            False,
+            True,
+            True,
+            [
+                "RequestException: Error with jobicy jobs",
+                "RequestException: Error with remoteok jobs",
+            ],
+        ],
+        [
+            False,
+            False,
+            False,
+            True,
+            False,
+            ["RequestException: Error with jobicy jobs"],
+        ],
+        [
+            False,
+            False,
+            False,
+            False,
+            True,
+            ["RequestException: Error with remoteok jobs"],
         ],
     ],
 )
@@ -287,10 +540,12 @@ def test_fetch_all_jobs_skips_failed_sources_and_reports_errors(
     raw_remotive_job,
     raw_adzuna_job,
     raw_jobicy_job,
+    raw_remoteok_job,
     remotive_fails,
     arbeitnow_fails,
     adzuna_fails,
     jobicy_fails,
+    remoteok_fails,
     expected,
 ):
     return_jobs = []
@@ -298,6 +553,7 @@ def test_fetch_all_jobs_skips_failed_sources_and_reports_errors(
     raw_remotive_job_dict = {**raw_remotive_job, "id": 11}
     raw_adzuna_job_dict = {**raw_adzuna_job, "id": "12121221"}
     raw_jobicy_job_dict = {**raw_jobicy_job, "id": 23423}
+    raw_remoteok_job_dict = {**raw_remoteok_job, "id": "123123455"}
     if arbeitnow_fails:
         arbeitnow_mock = Mock(
             side_effect=requests.exceptions.RequestException("timeout")
@@ -346,10 +602,24 @@ def test_fetch_all_jobs_skips_failed_sources_and_reports_errors(
                 normalize_jobicy_job(raw_jobicy_job_dict),
             ]
         )
+    if remoteok_fails:
+        remoteok_mock = Mock(
+            side_effect=requests.exceptions.RequestException("timeout")
+        )
+    else:
+        remoteok_mock = Mock()
+        remoteok_mock.return_value = [raw_remoteok_job, raw_remoteok_job_dict]
+        return_jobs.extend(
+            [
+                normalize_remoteok_job(raw_remoteok_job),
+                normalize_remoteok_job(raw_remoteok_job_dict),
+            ]
+        )
     monkeypatch.setattr("api.fetch_remotive_jobs", remotive_mock)
     monkeypatch.setattr("api.fetch_arbeitnow_jobs", arbeitnow_mock)
     monkeypatch.setattr("api.fetch_adzuna_jobs", adzuna_mock)
     monkeypatch.setattr("api.fetch_jobicy_jobs", jobicy_mock)
+    monkeypatch.setattr("api.fetch_remoteok_jobs", remoteok_mock)
     result = fetch_all_jobs()
 
     assert result == (expected, return_jobs)
@@ -370,3 +640,15 @@ def test_fetch_adzuna_jobs_adds_keyword_to_url(monkeypatch, keyword, expected):
     fetch_adzuna_jobs(keyword)
 
     adzuna_mock.assert_called_once_with(f"{ADZUNA_URL}{expected}", timeout=5)
+
+
+def test_fetch_remoteok_jobs_returns_jobs_list(monkeypatch):
+    jobs = [{"legal": "somethings"}, {"company": "company1"}, {"company": "company2"}]
+
+    def fake_get(url, timeout):
+        return FakeResponse(data=jobs, status_code=200)
+
+    monkeypatch.setattr("requests.get", fake_get)
+    results = fetch_remoteok_jobs()
+
+    assert results == jobs[1:]
