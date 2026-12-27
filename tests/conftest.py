@@ -165,3 +165,28 @@ def normalized_remoteok_job():
         "location": "Europe",
         "source": "remoteok",
     }
+
+
+@pytest.fixture
+def raw_himalayas_job():
+    return {
+        "guid": "https://himalayas.app/companies/company/jobs/junior-python-developer",
+        "applicationLink": "https://himalayas.app/companies/company/jobs/junior-python-developer?utm_source=api",
+        "companyName": "Company",
+        "title": "Job 1",
+        "locationRestrictions": ["Poland", "Netherlands"],
+        "seniority": ["Entry-level"],
+    }
+
+
+@pytest.fixture
+def normalized_himalayas_job():
+    return {
+        "external_id": "https://himalayas.app/companies/company/jobs/junior-python-developer",
+        "url": "https://himalayas.app/companies/company/jobs/junior-python-developer?utm_source=api",
+        "company": "Company",
+        "title": "Job 1",
+        "remote": True,
+        "location": "Poland, Netherlands",
+        "source": "himalayas",
+    }
